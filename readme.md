@@ -1,350 +1,376 @@
-# 🚗 Rentaly - Car Rental Application
+# Rentaly — Hourly Car Rental Platform
 
-A full-stack car rental application built with Spring Boot backend and React frontend, featuring user authentication, car management, booking system, and monitoring capabilities.
+A full-stack, enterprise-style **hourly car rental** application with a **Spring Boot REST API** and a
+**React + TypeScript + Vite + Tailwind** single-page frontend, secured with **session authentication**
+and **CSRF protection**, backed by **MySQL 8**, and shipped with **Docker**, tests, and an AI-style
+rule-based chatbot.
 
-## ✨ Features
-
-### 🚀 Core Functionality
-- **User Authentication & Authorization** - JWT-based authentication with role-based access control
-- **Car Management** - Admin can add, edit, and manage rental cars
-- **Booking System** - Users can rent cars and view their bookings
-- **Invoice Generation** - Automatic invoice creation for rentals
-- **File Upload** - Support for car images and documents
-- **Real-time Monitoring** - Prometheus metrics and Grafana dashboards
-
-### 🔧 Technical Features
-- **RESTful API** - Well-structured REST endpoints with Swagger documentation
-- **Database Migrations** - Flyway for version-controlled database schema
-- **Docker Support** - Containerized deployment with Docker Compose
-- **Monitoring Stack** - Prometheus, Grafana, and PostgreSQL monitoring
-- **Security** - Spring Security with JWT authentication
-
-## 🏗️ Architecture
-
-```
-rentaly/
-├── rental-app/          # Spring Boot Backend (Java 17)
-│   ├── src/main/java/  # Java source code
-│   ├── src/main/resources/  # Configuration & migrations
-│   └── docker-compose.yml   # Docker services
-└── frontend/            # React Frontend (TypeScript + Vite)
-    ├── src/             # React components & pages
-    ├── src/components/  # Reusable UI components
-    └── src/pages/       # Application pages
-```
-
-## 🛠️ Tech Stack
-
-### Backend
-- **Java 17** with **Spring Boot 3.5.4**
-- **Spring Security** with JWT authentication
-- **Spring Data JPA** with **PostgreSQL**
-- **Flyway** for database migrations
-- **MapStruct** for object mapping
-- **Lombok** for boilerplate reduction
-
-### Frontend
-- **React 19** with **TypeScript**
-- **Vite** for fast development and building
-- **Tailwind CSS** for styling
-- **React Router** for navigation
-- **Axios** for API communication
-
-### Infrastructure
-- **Docker** & **Docker Compose**
-- **PostgreSQL 16** database
-- **Prometheus** for metrics collection
-- **Grafana** for visualization
-- **Node Exporter** for system metrics
-
-## 🚀 Quick Start
-
-### Prerequisites
-- **Java 17** or higher
-- **Node.js 18** or higher
-- **Docker** and **Docker Compose**
-- **Maven** (for backend development)
-- **Git**
-
-### Option 1: Docker (Recommended for Production)
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd rentaly
-   ```
-
-2. **Start all services**
-   ```bash
-   cd rental-app
-   docker-compose up -d
-   ```
-
-3. **Access the application**
-   - **Backend API**: http://localhost:8080
-   - **Frontend**: http://localhost:3000 (if running frontend)
-   - **Swagger Docs**: http://localhost:8080/swagger-ui.html
-   - **Grafana**: http://localhost:9090 (admin/admin)
-   - **Prometheus**: http://localhost:9090
-
-### Option 2: Local Development
-
-#### Backend Setup
-
-1. **Navigate to backend directory**
-   ```bash
-   cd rental-app
-   ```
-
-2. **Start PostgreSQL database**
-   ```bash
-   # Using Docker for database only
-   docker-compose up -d db
-   
-   # Or use local PostgreSQL with these credentials:
-   # Database: rentaly_db
-   # Username: postgres
-   # Password: postgres
-   # Port: 5432
-   ```
-
-3. **Run the Spring Boot application**
-   ```bash
-   # Using Maven wrapper
-   ./mvnw spring-boot:run
-   
-   # Or using Maven
-   mvn spring-boot:run
-   ```
-
-#### Frontend Setup
-
-1. **Navigate to frontend directory**
-   ```bash
-   cd frontend
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Access the frontend**
-   - **Development**: http://localhost:5173
-   - **Production build**: `npm run build`
-
-## 📚 API Documentation
-
-### Swagger UI
-Access the interactive API documentation at: http://localhost:8080/swagger-ui.html
-
-### Key Endpoints
-- **Authentication**: `/api/auth/**`
-- **Cars**: `/api/cars/**`
-- **Bookings**: `/api/bookings/**`
-- **Users**: `/api/users/**`
-- **File Upload**: `/api/upload/**`
-
-## 🗄️ Database
-
-### Schema Management
-Database migrations are handled by Flyway and located in:
-```
-rental-app/src/main/resources/db/migration/
-```
-
-### Key Tables
-- `users` - User accounts and authentication
-- `cars` - Available rental cars
-- `bookings` - Car rental bookings
-- `invoices` - Generated invoices
-- `car_images` - Car photos and documents
-- `refresh_tokens` - JWT refresh tokens
-
-## 🔐 Authentication
-
-The application uses JWT (JSON Web Tokens) for authentication with a secure access token + refresh token pattern:
-
-### 🔄 Authentication Flow
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant F as Frontend
-    participant B as Backend API
-    participant DB as Database
-
-    Note over U,DB: 1. User Registration
-    U->>F: Register with email/password
-    F->>B: POST /api/auth/register
-    B->>DB: Save user to database
-    B->>F: Return success message
-    F->>U: Registration successful
-
-    Note over U,DB: 2. User Login
-    U->>F: Login with credentials
-    F->>B: POST /api/auth/login
-    B->>DB: Validate credentials
-    B->>F: Return access token (15min) + refresh token (7 days)
-    F->>U: Login successful, store tokens
-
-    Note over U,DB: 3. Making API Calls
-    U->>F: Access protected endpoint
-    F->>B: API call with Bearer <access_token>
-    B->>B: Validate JWT token
-    alt Token Valid
-        B->>DB: Process request
-        DB->>B: Return data
-        B->>F: Return response
-        F->>U: Show data
-    else Token Expired
-        B->>F: Return 401 Unauthorized
-        F->>B: POST /api/auth/refresh-token
-        B->>DB: Validate refresh token
-        B->>F: Return new access token
-        F->>B: Retry original request with new token
-        B->>DB: Process request
-        DB->>B: Return data
-        B->>F: Return response
-        F->>U: Show data
-    end
-
-    Note over U,DB: 4. Token Refresh (Automatic)
-    Note over F: Frontend automatically handles token refresh
-    Note over F: User never notices the 15-minute token lifetime
-```
-
-### 🔑 Token Strategy
-
-- **Access Token**: 15 minutes lifetime for security
-- **Refresh Token**: 7 days lifetime for user convenience
-- **Auto-refresh**: Seamless token renewal without user intervention
-
-### 📍 Authentication Endpoints
-
-1. **Register** at `/api/auth/register`
-2. **Login** at `/api/auth/login` to receive access and refresh tokens
-3. **Refresh** at `/api/auth/refresh-token` to get new access token
-4. **Use access token** in Authorization header: `Bearer <token>`
-
-### 👥 User Roles
-- **USER**: Can browse cars, make bookings, view invoices
-- **ADMIN**: Can manage cars, view all bookings, access admin dashboard
-
-## 📊 Monitoring & Observability
-
-### Prometheus Metrics
-- Application metrics at `/actuator/prometheus`
-- Database metrics via PostgreSQL exporter
-- System metrics via Node exporter
-
-### Grafana Dashboards
-- **PostgreSQL Dashboard**: Database performance metrics
-- **Application Dashboard**: Business metrics and KPIs
-
-### Access Monitoring
-- **Grafana**: http://localhost:9090 (admin/admin)
-- **Prometheus**: http://localhost:9090
-
-## 🧪 Testing
-
-### Backend Tests
-```bash
-cd rental-app
-./mvnw test
-```
-
-### Frontend Tests
-```bash
-cd frontend
-npm run test
-```
-
-## 🐳 Docker Commands
-
-### Useful Docker Commands
-```bash
-# Start all services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop all services
-docker-compose down
-
-# Rebuild and restart
-docker-compose up -d --build
-
-# View running containers
-docker-compose ps
-
-# Access database
-docker-compose exec db psql -U postgres -d rentaly_db
-```
-
-## 📋 Development Checklist
-
-### ✅ Completed
-- [x] Database schema and migrations
-- [x] User authentication and authorization
-- [x] Docker containerization
-- [x] Prometheus & Grafana monitoring
-- [x] File upload functionality
-- [x] Swagger API documentation
-- [x] Basic CRUD operations for cars and users
-- [x] Booking system foundation
-
-### 🚧 In Progress
-- [ ] Comprehensive testing coverage
-- [ ] Email notification system
-- [ ] Payment integration
-- [ ] Redis caching implementation
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-1. **Port conflicts**
-   - Ensure ports 8080, 5432, 9090, 3000 are available
-   - Check for other running services
-
-2. **Database connection issues**
-   - Verify PostgreSQL is running: `docker-compose ps db`
-   - Check database logs: `docker-compose logs db`
-
-3. **Frontend build issues**
-   - Clear node_modules: `rm -rf node_modules && npm install`
-   - Check Node.js version: `node --version`
-
-4. **Backend startup issues**
-   - Verify Java version: `java --version`
-   - Check application logs: `docker-compose logs backend`
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature-name`
-3. Commit changes: `git commit -m 'Add feature'`
-4. Push to branch: `git push origin feature-name`
-5. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
-## 📞 Support
-
-For questions or issues:
-- Create an issue in the repository
-- Check the troubleshooting section above
-- Review the Swagger API documentation
+> **Tagline:** _Your Journey, Your Car, Your Way._
 
 ---
 
-**Happy coding! 🚀**
+## 1. What it does
+
+- Customers browse cars and rent them **by the hour** (not by the day).
+- A live **availability calendar** shows which days are free, partially booked, or fully booked.
+- An overlap-safe booking engine prevents double bookings, even under concurrent requests.
+- Admins manage the fleet, approve/reject/complete bookings, and view customers and revenue.
+- A floating **RentBot** chatbot answers questions about availability, prices, and bookings using
+  live database data.
+
+---
+
+## 2. Feature highlights
+
+### Customer
+- Register / log in (session-based).
+- Browse and search cars by keyword, fuel type, and max hourly price.
+- View full car details with a colour-coded availability calendar.
+- Pick a pickup date/time and a return date/time and see a live price estimate.
+- Request a booking (starts as `PENDING` until an admin approves it).
+- See only their own bookings, filter by status, and cancel eligible bookings.
+- Chat with RentBot for availability, prices, and booking help.
+
+### Admin
+- Dashboard with live statistics (cars, customers, bookings by status) and completed revenue.
+- Add, edit, and delete cars (cannot delete a car that has active bookings).
+- Approve (`confirm`), `reject`, or `complete` bookings with valid status transitions only.
+- View all customers and drill into any customer's booking history.
+- Passwords are never exposed by any API.
+
+### Chatbot (RentBot)
+Rule-based, **data-driven** replies (no external AI service required):
+- Availability for today/tomorrow and custom time windows like “10 AM to 2 PM”.
+- Hourly price of a specific car.
+- “Cars under ₹80/hour” style budget queries.
+- Automatic vs manual cars.
+- How to book, my bookings, and how to cancel.
+- Greetings and helpful fallbacks.
+
+---
+
+## 3. Technology stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Java 17, Spring Boot 3.5, Spring Web, Spring Data JPA |
+| Security | Spring Security (session + form login), CSRF cookie, BCrypt |
+| Database | MySQL 8 (H2 in-memory for tests) |
+| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS 3, React Router 6, lucide-react |
+| Build | Maven wrapper (backend), npm (frontend) |
+| Container | Docker multi-stage + Docker Compose (2 services) |
+| Tests | JUnit 5, Mockito, MockMvc, Spring Security Test, H2 |
+
+---
+
+## 4. Architecture at a glance
+
+Production: **one Spring Boot process** serves both the API and the built React SPA.
+
+```
+Browser (React SPA)
+   │  same-origin fetch, credentials: 'include'
+   │  X-XSRF-TOKEN header on mutations
+   ▼
+Spring Security filter chain (session cookie + CSRF + role rules)
+   ▼
+REST controllers  (/api/**)
+   ▼
+Services (booking rules, pricing, overlap, chatbot)
+   ▼
+Repositories (Spring Data JPA)  ──►  MySQL 8
+```
+
+Development: Vite runs on `:5173` and proxies `/api` and `/api/csrf-token` to Spring Boot on `:8080`,
+so cookies stay same-origin.
+
+See [`PROJECT_ARCHITECTURE.md`](./PROJECT_ARCHITECTURE.md) for a beginner-friendly deep dive and
+[`FEATURES.md`](./FEATURES.md) for the complete feature checklist.
+
+---
+
+## 5. Folder structure
+
+```
+rentaly/
+├── readme.md
+├── PROJECT_ARCHITECTURE.md
+├── FEATURES.md
+└── rental-app/
+    ├── pom.xml
+    ├── Dockerfile                 # 3 stages: React build → Maven jar → JRE runtime
+    ├── docker-compose.yml         # db (MySQL) + backend-app
+    ├── Jenkinsfile
+    ├── .github/workflows/ci.yml
+    ├── frontend/                  # React + TypeScript + Tailwind SPA
+    │   ├── package.json
+    │   ├── vite.config.ts
+    │   ├── tailwind.config.js
+    │   └── src/
+    │       ├── main.tsx, App.tsx, types.ts
+    │       ├── api/client.ts      # fetch wrapper with CSRF + credentials
+    │       ├── context/AuthContext.tsx
+    │       ├── components/        # Navbar, Footer, CarCard, BookingCalendar, Chatbot, ...
+    │       ├── layouts/           # SiteLayout, DashboardLayout
+    │       └── pages/             # Landing, Browse, Details, Auth, Customer, Admin
+    └── src/
+        ├── main/java/com/rentaly/
+        │   ├── config/            # SecurityConfig, SpaFallbackFilter, DataInitializer
+        │   ├── controller/        # REST controllers under /api
+        │   ├── dto/
+        │   ├── entity/            # User, Car, Booking, Role, BookingStatus
+        │   ├── repository/
+        │   └── service/           # BookingService, CarService, ChatbotService, ...
+        ├── main/resources/
+        │   ├── application.properties
+        │   └── static/            # built SPA (generated by `npm run build`)
+        └── test/                  # JUnit + MockMvc tests (H2)
+```
+
+---
+
+## 6. Database design (hourly model)
+
+Hibernate creates/updates the tables automatically (`ddl-auto=update`).
+
+### `users`
+| Column | Notes |
+|---|---|
+| id | primary key |
+| full_name | customer/admin name |
+| email | unique login name |
+| password | BCrypt hash (never serialized) |
+| phone | contact number |
+| role | `ADMIN` or `USER` |
+| created_at | timestamp |
+
+### `cars`
+| Column | Notes |
+|---|---|
+| id | primary key |
+| car_name, brand, model | description |
+| registration_number | unique |
+| description | free text |
+| price_per_hour | decimal (hourly price) |
+| image_url | external image link |
+| seating_capacity | number |
+| fuel_type, transmission | text |
+| active | bookable? |
+| created_at | timestamp |
+
+### `bookings`
+| Column | Notes |
+|---|---|
+| id | primary key |
+| user_id | FK → users.id |
+| car_id | FK → cars.id |
+| pickup_datetime, return_datetime | date **and** time |
+| total_hours | actual duration in hours (decimal) |
+| billable_hours | `ceil(total_hours)`, minimum 1 |
+| price_per_hour_snapshot | price at booking time |
+| total_price | `billable_hours × price_per_hour_snapshot` |
+| booking_status | `PENDING / CONFIRMED / REJECTED / CANCELLED / COMPLETED` |
+| created_at | timestamp |
+
+---
+
+## 7. Pricing and availability rules
+
+- **Billable hours** = `ceil(actual duration in hours)`, with a **minimum of 1 hour**.
+- **Total price** = `billable_hours × price_per_hour` (price is snapshotted at booking time).
+- **Overlap rule:** an existing booking blocks a new one when
+  `existingStart < requestedEnd AND existingEnd > requestedStart`.
+  Adjacent bookings (one ends exactly when the next starts) are allowed.
+- Only `PENDING` and `CONFIRMED` bookings block a car.
+- The car row is **pessimistically locked** (`PESSIMISTIC_WRITE`) before the overlap re-check so two
+  near-simultaneous requests cannot both book the same interval.
+- Pickup cannot be in the past; return must be after pickup.
+- Customers can cancel only `PENDING`/`CONFIRMED` bookings before the rental starts.
+- Admins can `confirm`/`reject` only `PENDING` bookings, and `complete` only `CONFIRMED` bookings
+  whose return time has passed.
+
+Status flow:
+
+```
+PENDING ──confirm──► CONFIRMED ──complete──► COMPLETED
+PENDING ──reject───► REJECTED
+PENDING / CONFIRMED ──cancel (customer, before start)──► CANCELLED
+```
+
+---
+
+## 8. Authentication and security
+
+- **Session auth**: Spring Security form login at `POST /api/auth/login` (`email`, `password`).
+  The session id lives in an **HttpOnly** `JSESSIONID` cookie.
+- **CSRF is ON**: a readable `XSRF-TOKEN` cookie is issued; the React client sends it back as the
+  `X-XSRF-TOKEN` header on every state-changing request.
+- **Roles**: `ROLE_ADMIN` for `/api/admin/**`; `ROLE_USER` for `/api/bookings/**`.
+  Registration always creates `ROLE_USER`; the default admin is seeded at startup.
+- **CORS**: allows the Vite dev origin (`http://localhost:5173`) with credentials, configurable via
+  `APP_CORS_ALLOWED_ORIGINS`.
+- **Password hashing**: BCrypt. The password field is `@JsonIgnore`, so it never appears in JSON.
+- **Privacy**: the public booked-slots endpoint returns only start/end times, never customer data.
+
+---
+
+## 9. API overview
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register` | public | Register a customer |
+| POST | `/api/auth/login` | public | Session login (form-urlencoded) |
+| POST | `/api/auth/logout` | public | Logout |
+| GET | `/api/auth/user` | authenticated | Current user profile |
+| GET | `/api/csrf-token` | public | Issue/refresh CSRF cookie |
+| GET | `/api/cars` | public | Search cars (`keyword`, `fuelType`, `maxPrice`) |
+| GET | `/api/cars/{id}` | public | Car details |
+| GET | `/api/cars/available` | public | Active cars |
+| GET | `/api/cars/{id}/booked-slots` | public | Occupied start/end slots |
+| POST | `/api/bookings` | USER | Create a booking |
+| GET | `/api/bookings` | USER | My bookings |
+| GET | `/api/bookings/{id}` | USER | One of my bookings |
+| POST | `/api/bookings/{id}/cancel` | USER | Cancel a booking |
+| POST | `/api/chatbot/message` | public | RentBot reply |
+| GET | `/api/admin/dashboard` | ADMIN | Dashboard stats + revenue |
+| GET/POST/PUT/DELETE | `/api/admin/cars...` | ADMIN | Car CRUD |
+| GET | `/api/admin/bookings` | ADMIN | All bookings |
+| POST | `/api/admin/bookings/{id}/{confirm,reject,complete}` | ADMIN | Booking actions |
+| GET | `/api/admin/customers` | ADMIN | All customers |
+| GET | `/api/admin/customers/{id}/bookings` | ADMIN | A customer's bookings |
+| GET | `/api/admin/revenue` | ADMIN | Completed revenue |
+
+---
+
+## 10. Run with Docker (recommended)
+
+Prerequisites: Docker Desktop.
+
+```powershell
+cd rental-app
+docker compose up -d --build
+```
+
+Open **http://localhost:8080**.
+
+The Dockerfile builds the React app, embeds it into the Spring Boot jar, and serves everything from
+one container. MySQL is exposed on host **3307** (to avoid clashing with a local MySQL on 3306);
+inside the compose network the backend uses `db:3306`.
+
+Useful commands:
+
+```powershell
+docker compose ps
+docker compose logs -f backend-app
+docker compose down            # stop (keeps data)
+docker compose down -v         # stop and delete the database volume
+```
+
+---
+
+## 11. Local development (hot reload)
+
+### Backend
+Start only MySQL, then run Spring Boot against it:
+
+```powershell
+cd rental-app
+docker compose up -d db
+$env:DB_URL="jdbc:mysql://localhost:3307/rentaly_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+$env:DB_USERNAME="rentaly"
+$env:DB_PASSWORD="rentaly123"
+.\mvnw.cmd spring-boot:run
+```
+
+### Frontend
+In a second terminal:
+
+```powershell
+cd rental-app/frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. Vite proxies `/api` and `/api/csrf-token` to `localhost:8080`, so the
+session cookie works without CORS headaches.
+
+### Production build of the SPA into the backend
+```powershell
+cd rental-app/frontend
+npm run build      # writes to ../src/main/resources/static
+```
+
+---
+
+## 12. Default credentials
+
+Created automatically on first startup **only if the admin does not exist**:
+
+```
+Email:    admin@rentaly.com
+Password: Admin@123
+```
+
+Override with environment variables:
+
+```
+RENTALY_ADMIN_EMAIL=you@example.com
+RENTALY_ADMIN_PASSWORD=YourStrongPassword
+RENTALY_INIT_ENABLED=true
+```
+
+New registrations are always `ROLE_USER`. Ten affordable sample cars are seeded only when the `cars`
+table is empty.
+
+---
+
+## 13. Tests
+
+```powershell
+cd rental-app
+.\mvnw.cmd test
+```
+
+Uses H2 (MySQL mode) — **no MySQL needed**. 33 tests cover registration/BCrypt, duplicate emails,
+login success/failure, role access, hourly price rounding, minimum-one-hour billing, overlap
+prevention, ownership checks, cancellation and status-transition rules, car CRUD guards, and revenue.
+
+---
+
+## 14. CI
+
+- **GitHub Actions** (`.github/workflows/ci.yml`): builds and tests the backend and type-checks/builds
+  the frontend.
+- **Jenkins** (`rental-app/Jenkinsfile`): Environment → Frontend build → Build → Test → Package →
+  optional Docker image. Requires Java 17 and Node 20 on the agent (Docker for the image stage).
+
+---
+
+## 15. Design note: OriginKit hero
+
+The landing hero was **intended** to be generated with `originkit add hero-17`. The CLI could not run
+because **no `ORIGINKIT_API_KEY` / login was available** in this environment:
+
+```
+✕ You're not signed in to Originkit. ...
+  • run originkit login  • or set ORIGINKIT_API_KEY=<key>
+```
+
+To avoid blocking delivery, a **handcrafted hero** (headline, search, price card, rating card,
+gradient background) was implemented in `frontend/src/pages/Landing.tsx`. It is a deliberate fallback,
+not the OriginKit output. To use OriginKit later, authenticate and run the CLI, then replace the hero
+markup.
+
+---
+
+## 16. Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| `Port 8080 already in use` | Stop the other process or run with `SERVER_PORT=8081`. |
+| `Port 3306 already in use` | Compose maps MySQL to host **3307**, so this is expected and fine. |
+| Frontend shows 401 on login | Ensure CSRF cookie is present; the client fetches `/api/csrf-token` first. |
+| CORS error in dev | Confirm `APP_CORS_ALLOWED_ORIGINS` includes `http://localhost:5173`. |
+| Database looks wrong after experiments | `docker compose down -v` for a clean database. |
+| Images not loading | Car images are external URLs; an internet connection may be required. |
+| Maven wrapper path with spaces | The wrapper was patched to handle spaces in the user folder. |

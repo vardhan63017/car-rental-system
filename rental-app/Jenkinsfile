@@ -1,0 +1,124 @@
+/*
+ * Rentaly CI pipeline (Jenkins "Pipeline as Code").
+ *
+ * What this pipeline does:
+ *   1. Environment - checks Java and the Maven wrapper
+ *   2. Frontend    - installs deps, type-checks and builds the React SPA
+ *   3. Build       - compiles the Spring Boot application
+ *   4. Test        - runs all tests with H2 in-memory (no MySQL needed)
+ *   5. Package     - builds and archives target/*.jar
+ *   6. Docker      - builds a Docker image (can be skipped)
+ *
+ * Requirements on the Jenkins agent:
+ *   - Java 17 available on PATH
+ *   - Node.js 20 + npm (for the Frontend stage)
+ *   - Docker installed (only for the "Docker Image" stage)
+ *   - Internet access on the first run so the Maven wrapper / npm can download
+ *
+ * How to use it:
+ *   - Create a Jenkins "Pipeline" job
+ *   - Choose "Pipeline script from SCM"
+ *   - Point it at this Git repository (the repo root contains rental-app/)
+ *   - Set "Script Path" to: rental-app/Jenkinsfile
+ *
+ * This file assumes a Linux agent (it uses the `sh` step).
+ * Uncheck the BUILD_DOCKER parameter to skip the Docker stage.
+ */
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 40, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    parameters {
+        booleanParam(
+            name: 'BUILD_DOCKER',
+            defaultValue: true,
+            description: 'Build the Docker image (requires Docker on the agent).'
+        )
+    }
+
+    environment {
+        IMAGE_NAME = 'rentaly'
+        MAVEN_OPTS = '-Dfile.encoding=UTF-8'
+    }
+
+    stages {
+
+        stage('Environment') {
+            steps {
+                sh 'java -version'
+                sh 'node --version'
+                sh 'npm --version'
+                dir('rental-app') {
+                    sh 'chmod +x ./mvnw'
+                    sh './mvnw -v'
+                }
+            }
+        }
+
+        stage('Frontend') {
+            steps {
+                dir('rental-app/frontend') {
+                    sh 'npm ci'
+                    sh 'npm run typecheck'
+                    sh 'npm run build'
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('rental-app') {
+                    sh './mvnw -B clean compile'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                dir('rental-app') {
+                    sh './mvnw -B test'
+                }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                dir('rental-app') {
+                    sh './mvnw -B -DskipTests package'
+                    archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+                }
+            }
+        }
+
+        stage('Docker Image') {
+            when {
+                expression { return params.BUILD_DOCKER }
+            }
+            steps {
+                dir('rental-app') {
+                    sh 'docker --version'
+                    sh "docker build -t ${env.IMAGE_NAME}:${env.BUILD_NUMBER} -t ${env.IMAGE_NAME}:latest ."
+                    echo "Built image ${env.IMAGE_NAME}:${env.BUILD_NUMBER} (also tagged latest)."
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            junit allowEmptyResults: true, testResults: 'rental-app/target/surefire-reports/*.xml'
+        }
+        success {
+            echo 'Pipeline finished successfully.'
+        }
+        failure {
+            echo 'Pipeline failed. Check the stage logs above.'
+        }
+    }
+}
