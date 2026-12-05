@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Manage Cars')}"></head>
+<body class="admin-body">
+
+<div th:replace="~{fragments/common :: adminSidebar}"></div>
+
+<main class="admin-main">
+    <div class="admin-topbar">
+        <h4 class="mb-0">Manage Cars</h4>
+        <a th:href="@{/admin/cars/new}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Add car
+        </a>
+    </div>
+
+    <div class="admin-content">
+        <div th:replace="~{fragments/common :: alerts}"></div>
+
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Image</th>
+                            <th>Car</th>
+                            <th>Registration</th>
+                            <th>Price / day</th>
+                            <th>Specs</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(cars)}">
+                            <td colspan="8" class="text-center text-muted py-4">
+                                No cars yet. Click "Add car" to create one.
+                            </td>
+                        </tr>
+                        <tr th:each="car : ${cars}">
+                            <td th:text="${car.id}">1</td>
+                            <td>
+                                <img th:src="${car.imageUrl}" th:alt="${car.carName}" class="table-thumb">
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${car.carName}">Name</div>
+                                <div class="text-muted small" th:text="${car.brand} + ' ' + ${car.model}">Brand</div>
+                            </td>
+                            <td th:text="${car.registrationNumber}">REG</td>
+                            <td th:text="${car.pricePerDay}">0</td>
+                            <td class="small text-muted">
+                                <span th:text="${car.seatingCapacity}">5</span> seats &middot;
+                                <span th:text="${car.fuelType}">Petrol</span> &middot;
+                                <span th:text="${car.transmission}">Auto</span>
+                            </td>
+                            <td>
+                                <span th:if="${car.availabilityStatus}" class="badge bg-success">Available</span>
+                                <span th:if="${!car.availabilityStatus}" class="badge bg-secondary">Unavailable</span>
+                            </td>
+                            <td class="text-end">
+                                <a th:href="@{/admin/cars/{id}/edit(id=${car.id})}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                                <form th:action="@{/admin/cars/{id}/delete(id=${car.id})}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this car? This cannot be undone.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+</body>
+</html>

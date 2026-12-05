@@ -1,0 +1,473 @@
+/* ============================================================
+   Rentaly - custom styles on top of Bootstrap 5
+   ============================================================ */
+
+:root {
+    --rentaly-primary: #2563eb;
+    --rentaly-primary-dark: #1d4ed8;
+    --rentaly-dark: #0f172a;
+    --rentaly-dark-soft: #1e293b;
+    --rentaly-bg: #f4f6fb;
+    --rentaly-border: #e5e9f2;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    background-color: var(--rentaly-bg);
+    color: #1f2937;
+}
+
+a {
+    text-decoration: none;
+}
+
+.navbar .nav-link {
+    font-weight: 500;
+}
+
+/* ---------------- Hero ---------------- */
+.hero {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(37, 99, 235, 0.72)),
+    url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+    color: #fff;
+    padding: 90px 0;
+}
+
+.hero-title {
+    font-size: 2.8rem;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.hero-subtitle {
+    font-size: 1.1rem;
+    opacity: 0.9;
+    max-width: 560px;
+    margin-bottom: 1.5rem;
+}
+
+.hero-search {
+    max-width: 620px;
+}
+
+/* ---------------- Sections ---------------- */
+.section {
+    padding: 64px 0;
+}
+
+.section-alt {
+    background-color: #fff;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+}
+
+.section-heading h2,
+.section-heading h4 {
+    font-weight: 700;
+    margin: 0;
+}
+
+/* ---------------- Car cards ---------------- */
+.car-card {
+    background: #fff;
+    border: 1px solid var(--rentaly-border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.car-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+}
+
+.car-card-img {
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    background-color: #e2e8f0;
+}
+
+.car-card-body {
+    padding: 18px;
+}
+
+.car-name {
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.car-brand {
+    color: #6b7280;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.price-tag {
+    background: #eff6ff;
+    color: var(--rentaly-primary-dark);
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 6px 12px;
+    white-space: nowrap;
+}
+
+.price-tag small {
+    font-weight: 500;
+    opacity: 0.7;
+}
+
+.price-tag-lg {
+    display: inline-block;
+    font-size: 1.6rem;
+    padding: 8px 18px;
+}
+
+.car-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: #4b5563;
+    font-size: 0.85rem;
+    margin-top: 12px;
+}
+
+/* ---------------- Step cards ---------------- */
+.step-card {
+    background: var(--rentaly-bg);
+    border-radius: 16px;
+    padding: 32px 22px;
+    height: 100%;
+}
+
+.step-icon {
+    font-size: 2.2rem;
+    color: var(--rentaly-primary);
+    margin-bottom: 14px;
+    display: block;
+}
+
+/* ---------------- Footer ---------------- */
+.site-footer {
+    background: var(--rentaly-dark);
+    color: #cbd5e1;
+    padding: 28px 0;
+    margin-top: 40px;
+}
+
+/* ---------------- Auth pages ---------------- */
+.auth-page {
+    background: linear-gradient(135deg, #e0e7ff, #f4f6fb);
+    min-height: 100vh;
+}
+
+.auth-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 16px;
+    min-height: calc(100vh - 56px);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 480px;
+    border: none;
+    border-radius: 18px;
+}
+
+.auth-logo {
+    font-size: 2.6rem;
+    color: var(--rentaly-primary);
+}
+
+.error-icon {
+    font-size: 2.6rem;
+    color: #dc3545;
+}
+
+/* ---------------- Generic pages ---------------- */
+.page-wrapper {
+    padding: 36px 0 20px;
+}
+
+.welcome-banner {
+    background: linear-gradient(135deg, var(--rentaly-primary), #4f46e5);
+    color: #fff;
+    border-radius: 18px;
+    padding: 26px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.welcome-banner .text-muted {
+    color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* ---------------- Details page ---------------- */
+.details-img {
+    width: 100%;
+    border-radius: 18px;
+    object-fit: cover;
+    max-height: 430px;
+    background-color: #e2e8f0;
+}
+
+.specs-list .list-group-item {
+    background: transparent;
+    padding-left: 0;
+}
+
+.booking-summary {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    background: #eff6ff;
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: var(--rentaly-primary-dark);
+}
+
+.bookings-summary {
+    display: none;
+}
+
+/* ---------------- Profile ---------------- */
+.profile-avatar i {
+    font-size: 4rem;
+    color: var(--rentaly-primary);
+}
+
+/* ---------------- Status badges ---------------- */
+.status-badge {
+    font-size: 0.75rem;
+    padding: 6px 10px;
+    border-radius: 999px;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-confirmed {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.status-completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.status-cancelled {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+/* ============================================================
+   Admin layout
+   ============================================================ */
+.admin-body {
+    background: var(--rentaly-bg);
+}
+
+.admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 250px;
+    background: var(--rentaly-dark);
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 16px;
+    z-index: 1000;
+}
+
+.admin-brand a {
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 800;
+    display: block;
+    padding: 6px 10px 22px;
+}
+
+.admin-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+}
+
+.admin-nav a {
+    color: #cbd5e1;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-nav a:hover {
+    background: var(--rentaly-dark-soft);
+    color: #fff;
+}
+
+.admin-logout button {
+    width: 100%;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #cbd5e1;
+    padding: 10px 14px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+}
+
+.admin-logout button:hover {
+    background: #dc3545;
+    border-color: #dc3545;
+    color: #fff;
+}
+
+.admin-main {
+    margin-left: 250px;
+    min-height: 100vh;
+}
+
+.admin-topbar {
+    background: #fff;
+    border-bottom: 1px solid var(--rentaly-border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.admin-topbar h4 {
+    font-weight: 700;
+}
+
+.admin-content {
+    padding: 28px 32px 48px;
+}
+
+/* ---------------- Stat cards ---------------- */
+.stat-card {
+    background: #fff;
+    border: 1px solid var(--rentaly-border);
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 100%;
+}
+
+.stat-card > i {
+    font-size: 1.7rem;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.stat-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.stat-label {
+    color: #6b7280;
+    font-size: 0.88rem;
+}
+
+.stat-blue > i { background: #2563eb; }
+.stat-green > i { background: #16a34a; }
+.stat-purple > i { background: #7c3aed; }
+.stat-orange > i { background: #ea580c; }
+.stat-dark > i { background: #0f172a; }
+
+/* ---------------- Table thumbnail ---------------- */
+.table-thumb {
+    width: 64px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #e2e8f0;
+}
+
+/* ---------------- Responsive admin ---------------- */
+@media (max-width: 991.98px) {
+    .admin-sidebar {
+        position: static;
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .admin-brand a {
+        padding: 6px 10px;
+    }
+
+    .admin-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        flex: 1;
+    }
+
+    .admin-logout {
+        margin-left: auto;
+    }
+
+    .admin-logout button {
+        width: auto;
+    }
+
+    .admin-main {
+        margin-left: 0;
+    }
+
+    .admin-content {
+        padding: 20px 16px 40px;
+    }
+
+    .admin-topbar {
+        padding: 14px 16px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hero-title {
+        font-size: 2rem;
+    }
+}

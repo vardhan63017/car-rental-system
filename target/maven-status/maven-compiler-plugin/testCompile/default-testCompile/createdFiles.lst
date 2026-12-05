@@ -1,0 +1,5 @@
+com\rentaly\security\PasswordEncoderTest.class
+com\rentaly\security\SecurityIntegrationTest.class
+com\rentaly\service\BookingServiceTest.class
+com\rentaly\service\CarServiceTest.class
+com\rentaly\service\UserServiceTest.class

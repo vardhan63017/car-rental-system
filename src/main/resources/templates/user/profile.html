@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('My Profile')}"></head>
+<body>
+
+<div th:replace="~{fragments/common :: userNavbar}"></div>
+
+<main class="page-wrapper">
+    <div class="container">
+        <div class="mb-4">
+            <h3 class="mb-1">My profile</h3>
+            <p class="text-muted mb-0">Your account details.</p>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="profile-avatar mb-3">
+                            <i class="bi bi-person-circle"></i>
+                        </div>
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Full name</span>
+                                <strong th:text="${user.fullName}">Name</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Email</span>
+                                <strong th:text="${user.email}">email</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Phone</span>
+                                <strong th:text="${user.phone}">phone</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Role</span>
+                                <strong th:text="${user.role}">USER</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="text-muted">Member since</span>
+                                <strong th:text="${user.createdAt.toLocalDate()}">date</strong>
+                            </li>
+                        </ul>
+                        <a th:href="@{/cars}" class="btn btn-primary mt-3">
+                            <i class="bi bi-car-front"></i> Browse cars
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+</body>
+</html>

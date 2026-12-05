@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Manage Bookings')}"></head>
+<body class="admin-body">
+
+<div th:replace="~{fragments/common :: adminSidebar}"></div>
+
+<main class="admin-main">
+    <div class="admin-topbar">
+        <h4 class="mb-0">Manage Bookings</h4>
+        <span class="text-muted">Confirm, reject or complete customer bookings</span>
+    </div>
+
+    <div class="admin-content">
+        <div th:replace="~{fragments/common :: alerts}"></div>
+
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Car</th>
+                            <th>Pickup</th>
+                            <th>Return</th>
+                            <th>Days</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(bookings)}">
+                            <td colspan="9" class="text-center text-muted py-4">No bookings yet.</td>
+                        </tr>
+                        <tr th:each="b : ${bookings}">
+                            <td th:text="${b.id}">1</td>
+                            <td>
+                                <div class="fw-semibold" th:text="${b.user.fullName}">Customer</div>
+                                <div class="text-muted small" th:text="${b.user.email}">email</div>
+                            </td>
+                            <td>
+                                <div th:text="${b.car.carName}">Car</div>
+                                <div class="text-muted small" th:text="${b.car.registrationNumber}">REG</div>
+                            </td>
+                            <td th:text="${b.pickupDate}">date</td>
+                            <td th:text="${b.returnDate}">date</td>
+                            <td th:text="${b.totalDays}">0</td>
+                            <td th:text="${b.totalPrice}">0</td>
+                            <td>
+                                <span class="badge status-badge"
+                                      th:classappend="${'status-' + #strings.toLowerCase(b.bookingStatus.name())}"
+                                      th:text="${b.bookingStatus}">PENDING</span>
+                            </td>
+                            <td class="text-end">
+                                <th:block th:if="${b.bookingStatus.name() == 'PENDING'}">
+                                    <form th:action="@{/admin/bookings/{id}/confirm(id=${b.id})}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-lg"></i> Confirm
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/bookings/{id}/reject(id=${b.id})}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-x-lg"></i> Reject
+                                        </button>
+                                    </form>
+                                </th:block>
+                                <form th:if="${b.bookingStatus.name() == 'CONFIRMED'}"
+                                      th:action="@{/admin/bookings/{id}/complete(id=${b.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-flag"></i> Complete
+                                    </button>
+                                </form>
+                                <span th:if="${b.bookingStatus.name() == 'COMPLETED'
+                                                or b.bookingStatus.name() == 'REJECTED'
+                                                or b.bookingStatus.name() == 'CANCELLED'}"
+                                      class="text-muted small">No actions</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+</body>
+</html>
