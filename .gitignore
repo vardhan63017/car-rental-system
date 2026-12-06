@@ -5,6 +5,10 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Local Maven wrapper cache + logs ###
+.maven-home/
+*.log
+
 ### STS ###
 .apt_generated
 .classpath
