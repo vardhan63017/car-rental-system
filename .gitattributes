@@ -1,3 +1,6 @@
+<<<<<<< HEAD
 * text=auto eol=lf
+=======
+>>>>>>> origin/main
 /mvnw text eol=lf
 *.cmd text eol=crlf

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Home')}"></head>
+<body>
+
+<div th:replace="~{fragments/common :: publicNavbar}"></div>
+
+<!-- Hero -->
+<header class="hero">
+    <div class="container hero-content">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <h1 class="hero-title">Rent the perfect car for every journey</h1>
+                <p class="hero-subtitle">
+                    Affordable daily rates, a clean fleet and a simple booking process.
+                    Pick a car, choose your dates and hit the road.
+                </p>
+                <form class="row g-2 hero-search" th:action="@{/cars}" method="get">
+                    <div class="col-sm-8">
+                        <input type="text" name="keyword" class="form-control form-control-lg"
+                               placeholder="Search by car name or brand...">
+                    </div>
+                    <div class="col-sm-4 d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-search"></i> Find a car
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Featured cars -->
+<section class="section">
+    <div class="container">
+        <div class="section-heading">
+            <h2>Featured cars</h2>
+            <a th:href="@{/cars}" class="btn btn-outline-primary btn-sm">View all cars</a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(cars)}" class="alert alert-info">
+            No cars are available right now. Please check back soon.
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4" th:each="car : ${cars}">
+                <div class="car-card h-100">
+                    <img th:src="${car.imageUrl}" th:alt="${car.carName}" class="car-card-img">
+                    <div class="car-card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h5 class="car-name" th:text="${car.carName}">Car name</h5>
+                                <p class="car-brand" th:text="${car.brand} + ' ' + ${car.model}">Brand</p>
+                            </div>
+                            <span class="price-tag">
+                                <span th:text="${car.pricePerDay}">0</span><small>/day</small>
+                            </span>
+                        </div>
+                        <div class="car-specs">
+                            <span><i class="bi bi-people"></i> <span th:text="${car.seatingCapacity}">5</span> seats</span>
+                            <span><i class="bi bi-fuel-pump"></i> <span th:text="${car.fuelType}">Petrol</span></span>
+                            <span><i class="bi bi-gear"></i> <span th:text="${car.transmission}">Automatic</span></span>
+                        </div>
+                        <a th:href="@{/cars/{id}(id=${car.id})}" class="btn btn-primary w-100 mt-3">
+                            View details
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How it works -->
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-heading text-center">
+            <h2>How it works</h2>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="step-card">
+                    <i class="bi bi-search step-icon"></i>
+                    <h5>1. Choose a car</h5>
+                    <p>Browse our fleet and pick the car that fits your trip and budget.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step-card">
+                    <i class="bi bi-calendar-check step-icon"></i>
+                    <h5>2. Pick your dates</h5>
+                    <p>Select a pickup and return date. The price is calculated instantly.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step-card">
+                    <i class="bi bi-key step-icon"></i>
+                    <h5>3. Get approved</h5>
+                    <p>Our team confirms your booking and you are ready to drive.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div th:replace="~{fragments/common :: footer}"></div>
+
+<th:block th:replace="~{fragments/common :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.rentaly.security.SecurityIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.47 s -- in com.rentaly.security.SecurityIntegrationTest
