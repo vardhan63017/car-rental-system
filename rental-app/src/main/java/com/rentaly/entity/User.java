@@ -42,6 +42,12 @@ public class User {
     @Column(name = "phone", length = 20)
     private String phone;
 
+    @Column(name = "driving_license_path", length = 500)
+    private String drivingLicensePath;
+
+    @Column(name = "driving_license_verified")
+    private Boolean drivingLicenseVerified = false;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 20)
     private Role role;
@@ -110,5 +116,21 @@ public class User {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getDrivingLicensePath() {
+        return drivingLicensePath;
+    }
+
+    public void setDrivingLicensePath(String drivingLicensePath) {
+        this.drivingLicensePath = drivingLicensePath;
+    }
+
+    public Boolean getDrivingLicenseVerified() {
+        return drivingLicenseVerified;
+    }
+
+    public void setDrivingLicenseVerified(Boolean drivingLicenseVerified) {
+        this.drivingLicenseVerified = drivingLicenseVerified;
     }
 }

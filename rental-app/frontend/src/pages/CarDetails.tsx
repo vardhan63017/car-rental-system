@@ -2,17 +2,26 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  Calendar,
   CalendarCheck,
+  Car as CarIcon,
   CheckCircle2,
   Fuel,
   Gauge,
   Loader2,
+  QrCode,
+  Star,
+  Tag,
   Users,
 } from 'lucide-react'
 import { apiGet, apiPostJson } from '../api/client'
-import type { BookedSlot, Car } from '../types'
+import type { BookedSlot, Car, CarImage, PaymentResponse } from '../types'
 import { useAuth } from '../context/AuthContext'
 import BookingCalendar from '../components/BookingCalendar'
+import VehicleGallery from '../components/VehicleGallery'
+import CarReviewsSection from '../components/CarReviewsSection'
+import RecommendedCars from '../components/RecommendedCars'
+import MockQrPaymentModal from '../components/MockQrPaymentModal'
 import { formatDateTime, inr } from '../utils/format'
 
 const TIMES = Array.from({ length: 15 }, (_, i) => {
@@ -35,6 +44,7 @@ export default function CarDetails() {
   const navigate = useNavigate()
 
   const [car, setCar] = useState<Car | null>(null)
+  const [images, setImages] = useState<CarImage[]>([])
   const [slots, setSlots] = useState<BookedSlot[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -46,7 +56,18 @@ export default function CarDetails() {
 
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [paymentSession, setPaymentSession] = useState<PaymentResponse | null>(null)
+  const [confirmedMsg, setConfirmedMsg] = useState('')
+
+  const loadCar = useCallback(async () => {
+    if (!id) return
+    try {
+      const data = await apiGet<Car>(`/api/cars/${id}`)
+      setCar(data)
+    } catch (err) {
+      setError((err as Error).message || 'Car not found.')
+    }
+  }, [id])
 
   const loadSlots = useCallback(async () => {
     if (!id) return
@@ -62,9 +83,19 @@ export default function CarDetails() {
     if (!id) return
     let active = true
     setLoading(true)
-    apiGet<Car>(`/api/cars/${id}`)
-      .then((data) => {
-        if (active) setCar(data)
+    setError('')
+    setFormError('')
+    setConfirmedMsg('')
+    setPaymentSession(null)
+
+    Promise.all([
+      apiGet<Car>(`/api/cars/${id}`),
+      apiGet<CarImage[]>(`/api/cars/${id}/images`).catch(() => []),
+    ])
+      .then(([carData, imgData]) => {
+        if (!active) return
+        setCar(carData)
+        setImages(imgData)
       })
       .catch((err) => {
         if (active) setError(err.message || 'Car not found.')
@@ -72,16 +103,20 @@ export default function CarDetails() {
       .finally(() => {
         if (active) setLoading(false)
       })
+
     loadSlots()
     return () => {
       active = false
     }
   }, [id, loadSlots])
 
-  const pickup = new Date(`${pickupDate}T${pickupTime}:00`)
-  const ret = new Date(`${returnDate}T${returnTime}:00`)
+  const pickupIso = `${pickupDate}T${pickupTime}:00`
+  const returnIso = `${returnDate}T${returnTime}:00`
+  const pickup = new Date(pickupIso)
+  const ret = new Date(returnIso)
   const validRange = !Number.isNaN(pickup.getTime()) && !Number.isNaN(ret.getTime()) && ret > pickup
   const hours = validRange ? (ret.getTime() - pickup.getTime()) / 3_600_000 : 0
+  const daysApprox = hours / 24
   const billable = validRange ? Math.max(1, Math.ceil(hours)) : 0
   const total = car ? billable * car.pricePerHour : 0
 
@@ -90,10 +125,10 @@ export default function CarDetails() {
     if (returnDate < iso) setReturnDate(iso)
   }
 
-  const book = async (e: React.FormEvent) => {
+  const bookOrder = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError('')
-    setSuccess('')
+    setConfirmedMsg('')
 
     if (!user) {
       navigate('/login', { state: { from: `/cars/${id}` } })
@@ -114,18 +149,28 @@ export default function CarDetails() {
 
     setSubmitting(true)
     try {
-      await apiPostJson('/api/bookings', {
+      const session = await apiPostJson<PaymentResponse>('/api/payments/initiate', {
         carId: car?.id,
-        pickupDatetime: `${pickupDate}T${pickupTime}:00`,
-        returnDatetime: `${returnDate}T${returnTime}:00`,
+        pickupDatetime: pickupIso,
+        returnDatetime: returnIso,
       })
-      setSuccess('Booking request sent! You can track its status in My Bookings.')
+      setPaymentSession(session)
       await loadSlots()
     } catch (err) {
-      setFormError((err as Error).message || 'Could not create the booking.')
+      setFormError((err as Error).message || 'Could not start booking payment session.')
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handlePaymentUpdated = (updated: PaymentResponse) => {
+    setPaymentSession(updated)
+    if (updated.paymentStatus === 'SUCCESS') {
+      setConfirmedMsg(
+        `Booking #${updated.bookingId} confirmed! Transaction ID: ${updated.transactionId}`,
+      )
+    }
+    loadSlots()
   }
 
   if (loading) {
@@ -145,6 +190,9 @@ export default function CarDetails() {
     )
   }
 
+  const carTitle = `${car.brand} ${car.carName}`
+  const hasRating = (car.reviewCount ?? 0) > 0
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <Link to="/cars" className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-brand-700">
@@ -152,39 +200,63 @@ export default function CarDetails() {
       </Link>
 
       <div className="mt-4 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-        {/* Left: car details */}
+        {/* Left: Vehicle Gallery & Specifications */}
         <div>
-          <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
-            <img
-              src={car.imageUrl}
-              alt={`${car.brand} ${car.model}`}
-              className="h-72 w-full object-cover sm:h-96"
-              onError={(e) => {
-                ;(e.currentTarget as HTMLImageElement).src =
-                  'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80'
-              }}
-            />
-          </div>
+          <VehicleGallery
+            images={images}
+            carTitle={carTitle}
+            fallbackImageUrl={car.imageUrl}
+          />
 
           <div className="mt-6">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{car.brand}</span>
+              {car.category && (
+                <span className="badge bg-slate-100 text-slate-700 ring-1 ring-slate-200">{car.category}</span>
+              )}
               <span className={`badge ${car.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
                 {car.active ? 'Available' : 'Unavailable'}
               </span>
+              {hasRating && (
+                <a
+                  href="#reviews"
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  {(car.averageRating ?? 0).toFixed(1)} <Star className="h-3 w-3 fill-white" />
+                  <span className="ml-0.5 font-medium opacity-90">({car.reviewCount})</span>
+                </a>
+              )}
             </div>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{car.carName}</h1>
-            <p className="text-slate-500">{car.model}</p>
-            <p className="mt-1 text-2xl font-bold text-brand-700">
-              {inr(car.pricePerHour)}<span className="text-base font-medium text-slate-500">/hour</span>
+
+            <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-900">{car.carName}</h1>
+            <p className="text-slate-500">
+              {car.model}
+              {car.manufacturingYear ? ` · ${car.manufacturingYear}` : ''}
+              {car.registrationNumber ? ` · Reg: ${car.registrationNumber}` : ''}
             </p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <p className="text-2xl font-bold text-brand-700">
+                {inr(car.pricePerHour)}<span className="text-base font-medium text-slate-500">/hour</span>
+              </p>
+              <p className="text-sm text-slate-500">
+                ({inr(car.pricePerHour * 24)} / 24-hr day equivalent)
+              </p>
+            </div>
 
             <p className="mt-4 leading-relaxed text-slate-600">{car.description}</p>
 
-            <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
-              <Spec icon={Users} label="Seats" value={`${car.seatingCapacity}`} />
-              <Spec icon={Fuel} label="Fuel" value={car.fuelType} />
+            <div className="mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+              <Spec icon={CarIcon} label="Manufacturer" value={car.brand} />
+              <Spec icon={Tag} label="Category" value={car.category || 'Standard'} />
+              <Spec icon={Users} label="Seats" value={`${car.seatingCapacity} seats`} />
+              <Spec icon={Fuel} label="Fuel Type" value={car.fuelType} />
               <Spec icon={Gauge} label="Transmission" value={car.transmission} />
+              {car.manufacturingYear ? (
+                <Spec icon={Calendar} label="Year" value={String(car.manufacturingYear)} />
+              ) : null}
+              {car.mileage ? (
+                <Spec icon={Gauge} label="Mileage" value={car.mileage} />
+              ) : null}
             </div>
 
             {slots.length > 0 && (
@@ -203,11 +275,11 @@ export default function CarDetails() {
           </div>
         </div>
 
-        {/* Right: booking panel */}
+        {/* Right: Rental Information & Booking Panel */}
         <div className="lg:sticky lg:top-20 lg:self-start">
-          <form onSubmit={book} className="card p-5">
+          <form onSubmit={bookOrder} className="card p-5">
             <h2 className="text-lg font-bold text-slate-900">Book this car</h2>
-            <p className="text-sm text-slate-500">Choose a date, then your pickup and return times.</p>
+            <p className="text-sm text-slate-500">Choose your dates and proceed to simulated QR checkout.</p>
 
             <div className="mt-4">
               <BookingCalendar bookedSlots={slots} selectedDate={pickupDate} onSelectDate={selectDate} />
@@ -243,10 +315,20 @@ export default function CarDetails() {
               </div>
             </div>
 
-            <div className="mt-4 space-y-1.5 rounded-xl bg-slate-50 p-3 text-sm">
-              <Row label="Price per hour" value={inr(car.pricePerHour)} />
-              <Row label="Duration" value={validRange ? `${hours.toFixed(1)} h` : '—'} />
+            <div className="mt-4 space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-sm">
+              <Row label="Rental rate" value={`${inr(car.pricePerHour)} / hr`} />
+              <Row
+                label="Duration"
+                value={
+                  validRange
+                    ? daysApprox >= 1
+                      ? `${hours.toFixed(1)} h (~${daysApprox.toFixed(1)} days)`
+                      : `${hours.toFixed(1)} h`
+                    : '—'
+                }
+              />
               <Row label="Billable hours (min 1)" value={validRange ? `${billable}` : '—'} />
+              <Row label="Additional charges" value="₹0 (None)" />
               <div className="my-1 border-t border-slate-200" />
               <Row label="Estimated total" value={inr(total)} strong />
             </div>
@@ -254,12 +336,14 @@ export default function CarDetails() {
             {formError && (
               <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{formError}</p>
             )}
-            {success && (
+            {confirmedMsg && (
               <div className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 ring-1 ring-emerald-200">
                 <p className="flex items-center gap-1.5 font-medium">
-                  <CheckCircle2 className="h-4 w-4" /> {success}
+                  <CheckCircle2 className="h-4 w-4 shrink-0" /> {confirmedMsg}
                 </p>
-                <Link to="/user/bookings" className="mt-1 inline-block font-semibold underline">Go to My Bookings</Link>
+                <Link to="/user/bookings" className="mt-1 inline-block font-semibold underline">
+                  Go to My Bookings
+                </Link>
               </div>
             )}
 
@@ -273,13 +357,37 @@ export default function CarDetails() {
               </p>
             ) : (
               <button type="submit" disabled={submitting || !validRange} className="btn-primary mt-4 w-full">
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck className="h-4 w-4" />}
-                {user ? 'Request booking' : 'Login to book'}
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+                {user ? 'Book Order' : 'Login to Book Order'}
               </button>
             )}
           </form>
         </div>
       </div>
+
+      {/* Reviews, Rating Distribution & Customer Satisfaction */}
+      <CarReviewsSection
+        carId={car.id}
+        carTitle={carTitle}
+        isAuthenticated={!!user}
+        onReviewsUpdated={loadCar}
+      />
+
+      {/* Related Car Recommendations */}
+      <RecommendedCars
+        carId={car.id}
+        pickupDatetime={validRange ? pickupIso : undefined}
+        returnDatetime={validRange ? returnIso : undefined}
+      />
+
+      {/* Mock QR Payment Modal */}
+      {paymentSession && (
+        <MockQrPaymentModal
+          session={paymentSession}
+          onClose={() => setPaymentSession(null)}
+          onUpdated={handlePaymentUpdated}
+        />
+      )}
     </div>
   )
 }
@@ -287,12 +395,12 @@ export default function CarDetails() {
 function Spec({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: string }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-slate-200">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
         <Icon className="h-4 w-4" />
       </span>
-      <div>
+      <div className="min-w-0">
         <p className="text-xs text-slate-500">{label}</p>
-        <p className="text-sm font-semibold text-slate-900">{value}</p>
+        <p className="truncate text-sm font-semibold text-slate-900">{value}</p>
       </div>
     </div>
   )

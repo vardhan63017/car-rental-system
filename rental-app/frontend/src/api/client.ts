@@ -95,3 +95,7 @@ export function apiPost<T>(path: string, body?: unknown): Promise<T> {
   if (body === undefined) return mutate<T>('POST', path)
   return apiPostJson<T>(path, body)
 }
+
+export function apiPostMultipart<T>(path: string, formData: FormData): Promise<T> {
+  return mutate<T>('POST', path, formData)
+}

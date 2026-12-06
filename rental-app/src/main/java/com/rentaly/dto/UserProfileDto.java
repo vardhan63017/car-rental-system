@@ -11,6 +11,8 @@ public class UserProfileDto {
     private String phone;
     private String role;
     private java.time.LocalDateTime createdAt;
+    private Boolean drivingLicenseVerified;
+    private String drivingLicensePath;
 
     public UserProfileDto() {
     }
@@ -23,6 +25,19 @@ public class UserProfileDto {
         this.phone = phone;
         this.role = role;
         this.createdAt = createdAt;
+    }
+
+    public UserProfileDto(Long id, String fullName, String email, String phone,
+                          String role, java.time.LocalDateTime createdAt,
+                          Boolean drivingLicenseVerified, String drivingLicensePath) {
+        this.id = id;
+        this.fullName = fullName;
+        this.email = email;
+        this.phone = phone;
+        this.role = role;
+        this.createdAt = createdAt;
+        this.drivingLicenseVerified = drivingLicenseVerified;
+        this.drivingLicensePath = drivingLicensePath;
     }
 
     public Long getId() {
@@ -71,5 +86,21 @@ public class UserProfileDto {
 
     public void setCreatedAt(java.time.LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Boolean getDrivingLicenseVerified() {
+        return drivingLicenseVerified;
+    }
+
+    public void setDrivingLicenseVerified(Boolean drivingLicenseVerified) {
+        this.drivingLicenseVerified = drivingLicenseVerified;
+    }
+
+    public String getDrivingLicensePath() {
+        return drivingLicensePath;
+    }
+
+    public void setDrivingLicensePath(String drivingLicensePath) {
+        this.drivingLicensePath = drivingLicensePath;
     }
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CalendarCheck, CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { apiGet, apiPost } from '../api/client'
 import type { Booking, BookingStatus } from '../types'
-import { formatDateTime, inr, statusClasses } from '../utils/format'
+import { formatDateTime, inr, paymentStatusClasses, statusClasses } from '../utils/format'
 
 const FILTERS: { label: string; value: 'ALL' | BookingStatus }[] = [
   { label: 'All', value: 'ALL' },
@@ -99,6 +99,7 @@ export default function AdminBookings() {
                   <th className="px-5 py-3">Schedule</th>
                   <th className="px-5 py-3">Hours</th>
                   <th className="px-5 py-3">Total</th>
+                  <th className="px-5 py-3">Payment</th>
                   <th className="px-5 py-3">Status</th>
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
@@ -107,8 +108,8 @@ export default function AdminBookings() {
                 {visible.map((b) => (
                   <tr key={b.id} className="hover:bg-slate-50">
                     <td className="px-5 py-3">
-                      <p className="font-semibold text-slate-900">{b.carBrand} {b.carName}</p>
-                      <p className="text-xs text-slate-400">#{b.id}</p>
+                      <p className="font-semibold text-slate-900">{b.carName}</p>
+                      <p className="text-xs text-slate-400">{b.carBrand} · #{b.id}</p>
                     </td>
                     <td className="px-5 py-3 text-slate-600">{b.userEmail}</td>
                     <td className="px-5 py-3 text-slate-600">
@@ -117,6 +118,18 @@ export default function AdminBookings() {
                     </td>
                     <td className="px-5 py-3 text-slate-600">{b.billableHours}</td>
                     <td className="px-5 py-3 font-semibold text-slate-900">{inr(b.totalPrice)}</td>
+                    <td className="px-5 py-3">
+                      {b.paymentStatus ? (
+                        <>
+                          <span className={`badge ${paymentStatusClasses(b.paymentStatus)}`}>{b.paymentStatus}</span>
+                          {b.upiReferenceId && (
+                            <p className="mt-1 text-[11px] text-slate-400">UPI {b.upiReferenceId}</p>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-xs text-slate-400">Not initiated</span>
+                      )}
+                    </td>
                     <td className="px-5 py-3"><span className={`badge ${statusClasses(b.bookingStatus)}`}>{b.bookingStatus}</span></td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-2">

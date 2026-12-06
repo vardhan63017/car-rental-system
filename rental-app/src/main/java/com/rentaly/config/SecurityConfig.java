@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -58,7 +59,6 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         String[] publicUrls = {
-            "/api/cars", "/api/cars/**",
             "/api/auth/register",
             "/api/chatbot/**",
             "/api/csrf-token", "/csrf-token",
@@ -85,9 +85,13 @@ public class SecurityConfig {
                                     new AuthResponse("You do not have permission to do that.", null));
                         }))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/api/cars", "/api/cars/**").permitAll()
                         .requestMatchers(publicUrls).permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/logout").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/cars/*/reviews").hasRole("USER")
+                        .requestMatchers("/api/reviews/**").hasRole("USER")
+                        .requestMatchers("/api/payments/**").hasRole("USER")
                         .requestMatchers("/api/bookings/**").hasRole("USER")
                         .requestMatchers("/api/auth/user").authenticated()
                         // Everything else (the React SPA, static assets, legal pages) is public.

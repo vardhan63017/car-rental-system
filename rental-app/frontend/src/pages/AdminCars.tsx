@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { apiDelete, apiGet, apiPostJson, apiPutJson } from '../api/client'
 import type { Car, CarFormValues } from '../types'
-import { inr } from '../utils/format'
+import { FALLBACK_CAR_IMAGE, inr } from '../utils/format'
 
 const EMPTY: CarFormValues = {
   carName: '',
@@ -15,11 +15,22 @@ const EMPTY: CarFormValues = {
   seatingCapacity: 5,
   fuelType: 'Petrol',
   transmission: 'Manual',
+  category: 'Hatchback',
+  manufacturingYear: new Date().getFullYear(),
+  mileage: '',
   active: true,
 }
 
-const FALLBACK_IMG =
-  'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=400&q=60'
+const CATEGORIES = [
+  'Hatchback',
+  'Compact SUV',
+  'Mid-Size SUV',
+  'Full-Size SUV',
+  'Off-Road SUV',
+  'Sedan',
+  'Luxury Sedan',
+  'MPV',
+]
 
 export default function AdminCars() {
   const [cars, setCars] = useState<Car[]>([])
@@ -71,6 +82,9 @@ export default function AdminCars() {
       seatingCapacity: car.seatingCapacity,
       fuelType: car.fuelType,
       transmission: car.transmission,
+      category: car.category ?? 'Hatchback',
+      manufacturingYear: car.manufacturingYear ?? '',
+      mileage: car.mileage ?? '',
       active: car.active,
     })
     setFormError('')
@@ -88,6 +102,9 @@ export default function AdminCars() {
       ...form,
       pricePerHour: Number(form.pricePerHour),
       seatingCapacity: Number(form.seatingCapacity),
+      manufacturingYear: form.manufacturingYear ? Number(form.manufacturingYear) : null,
+      mileage: form.mileage?.trim() || null,
+      category: form.category?.trim() || null,
     }
     try {
       if (editing) {
@@ -163,14 +180,22 @@ export default function AdminCars() {
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
                         <img
-                          src={car.imageUrl || FALLBACK_IMG}
+                          src={car.imageUrl || FALLBACK_CAR_IMAGE}
                           alt={car.carName}
                           className="h-10 w-14 rounded-lg object-cover ring-1 ring-slate-200"
-                          onError={(e) => { (e.currentTarget as HTMLImageElement).src = FALLBACK_IMG }}
+                          onError={(e) => {
+                            const img = e.currentTarget as HTMLImageElement
+                            if (!img.dataset.fallbackApplied) {
+                              img.dataset.fallbackApplied = 'true'
+                              img.src = FALLBACK_CAR_IMAGE
+                            }
+                          }}
                         />
                         <div>
                           <p className="font-semibold text-slate-900">{car.brand} {car.carName}</p>
-                          <p className="text-xs text-slate-400">{car.model} · {car.fuelType} · {car.transmission}</p>
+                          <p className="text-xs text-slate-400">
+                            {car.model}{car.category ? ` · ${car.category}` : ''} · {car.fuelType} · {car.transmission}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -222,11 +247,21 @@ export default function AdminCars() {
                 </div>
                 <div>
                   <label className="label">Model</label>
-                  <input required value={form.model} onChange={(e) => set('model', e.target.value)} className="input" placeholder="2023" />
+                  <input required value={form.model} onChange={(e) => set('model', e.target.value)} className="input" placeholder="Swift VXI" />
                 </div>
                 <div>
                   <label className="label">Registration number</label>
                   <input required value={form.registrationNumber} onChange={(e) => set('registrationNumber', e.target.value)} className="input" placeholder="KA01AB1234" />
+                </div>
+                <div>
+                  <label className="label">Category</label>
+                  <select value={form.category ?? 'Hatchback'} onChange={(e) => set('category', e.target.value)} className="input">
+                    {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Manufacturing year</label>
+                  <input type="number" min={1990} max={2030} value={form.manufacturingYear ?? ''} onChange={(e) => set('manufacturingYear', e.target.value ? Number(e.target.value) : '')} className="input" placeholder="2023" />
                 </div>
                 <div>
                   <label className="label">Price per hour (₹)</label>
@@ -248,11 +283,14 @@ export default function AdminCars() {
                     {['Manual', 'Automatic'].map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="label">Image URL</label>
-                <input value={form.imageUrl} onChange={(e) => set('imageUrl', e.target.value)} className="input" placeholder="https://…" />
+                <div>
+                  <label className="label">Mileage (optional)</label>
+                  <input value={form.mileage ?? ''} onChange={(e) => set('mileage', e.target.value)} className="input" placeholder="e.g. 22.3 km/l" />
+                </div>
+                <div>
+                  <label className="label">Image URL</label>
+                  <input value={form.imageUrl} onChange={(e) => set('imageUrl', e.target.value)} className="input" placeholder="/images/cars/..." />
+                </div>
               </div>
 
               <div>

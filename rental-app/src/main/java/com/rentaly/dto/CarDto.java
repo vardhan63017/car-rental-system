@@ -57,6 +57,16 @@ public class CarDto {
     @NotBlank(message = "Transmission is required.")
     private String transmission;
 
+    @Size(max = 40)
+    private String category;
+
+    @Min(value = 1990, message = "Manufacturing year looks too old.")
+    @Max(value = 2030, message = "Manufacturing year looks invalid.")
+    private Integer manufacturingYear;
+
+    @Size(max = 40)
+    private String mileage;
+
     /** Checkbox on the form. Defaults to true for a new car. */
     private boolean active = true;
 
@@ -154,5 +164,29 @@ public class CarDto {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public Integer getManufacturingYear() {
+        return manufacturingYear;
+    }
+
+    public void setManufacturingYear(Integer manufacturingYear) {
+        this.manufacturingYear = manufacturingYear;
+    }
+
+    public String getMileage() {
+        return mileage;
+    }
+
+    public void setMileage(String mileage) {
+        this.mileage = mileage;
     }
 }

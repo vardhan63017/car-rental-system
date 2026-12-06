@@ -13,7 +13,7 @@ import {
 import { apiGet, apiPost } from '../api/client'
 import type { AdminStats, Booking } from '../types'
 import StatCard from '../components/StatCard'
-import { formatDateTime, inr, statusClasses } from '../utils/format'
+import { formatDateTime, inr, paymentStatusClasses, statusClasses } from '../utils/format'
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null)
@@ -133,6 +133,7 @@ export default function AdminDashboard() {
                   <th className="px-5 py-3">Customer</th>
                   <th className="px-5 py-3">Pickup</th>
                   <th className="px-5 py-3">Total</th>
+                  <th className="px-5 py-3">Payment</th>
                   <th className="px-5 py-3">Status</th>
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
@@ -141,12 +142,19 @@ export default function AdminDashboard() {
                 {recent.map((b) => (
                   <tr key={b.id} className="hover:bg-slate-50">
                     <td className="px-5 py-3">
-                      <p className="font-semibold text-slate-900">{b.carBrand} {b.carName}</p>
-                      <p className="text-xs text-slate-400">#{b.id}</p>
+                      <p className="font-semibold text-slate-900">{b.carName}</p>
+                      <p className="text-xs text-slate-400">{b.carBrand} · #{b.id}</p>
                     </td>
                     <td className="px-5 py-3 text-slate-600">{b.userEmail}</td>
                     <td className="px-5 py-3 text-slate-600">{formatDateTime(b.pickupDatetime)}</td>
                     <td className="px-5 py-3 font-semibold text-slate-900">{inr(b.totalPrice)}</td>
+                    <td className="px-5 py-3">
+                      {b.paymentStatus ? (
+                        <span className={`badge ${paymentStatusClasses(b.paymentStatus)}`}>{b.paymentStatus}</span>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
                     <td className="px-5 py-3"><span className={`badge ${statusClasses(b.bookingStatus)}`}>{b.bookingStatus}</span></td>
                     <td className="px-5 py-3">
                       <div className="flex justify-end gap-2">

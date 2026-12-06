@@ -1,15 +1,20 @@
 package com.rentaly.controller;
 
+import com.rentaly.dto.CarImageDto;
 import com.rentaly.entity.Booking;
 import com.rentaly.entity.BookingStatus;
 import com.rentaly.entity.Car;
 import com.rentaly.repository.BookingRepository;
 import com.rentaly.service.CarService;
+import com.rentaly.service.PaymentService;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,10 +31,14 @@ public class CarController {
 
     private final CarService carService;
     private final BookingRepository bookingRepository;
+    private final PaymentService paymentService;
 
-    public CarController(CarService carService, BookingRepository bookingRepository) {
+    public CarController(CarService carService,
+                         BookingRepository bookingRepository,
+                         PaymentService paymentService) {
         this.carService = carService;
         this.bookingRepository = bookingRepository;
+        this.paymentService = paymentService;
     }
 
     @GetMapping
@@ -44,6 +53,19 @@ public class CarController {
         return ResponseEntity.ok(carService.getById(id));
     }
 
+    @GetMapping("/{id}/images")
+    public List<CarImageDto> images(@PathVariable Long id) {
+        return carService.getImagesForCar(id);
+    }
+
+    @GetMapping("/{id}/recommendations")
+    public List<Car> recommendations(
+            @PathVariable Long id,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime pickupDatetime,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime returnDatetime) {
+        return carService.getRecommendations(id, pickupDatetime, returnDatetime);
+    }
+
     @GetMapping("/available")
     public List<Car> available() {
         return carService.getAvailableCars();
@@ -56,6 +78,7 @@ public class CarController {
      */
     @GetMapping("/{id}/booked-slots")
     public List<Map<String, Object>> bookedSlots(@PathVariable Long id) {
+        paymentService.expireOverdueSessions();
         List<Booking> bookings = bookingRepository.findByCarIdAndBookingStatusIn(
                 id, List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED));
         return bookings.stream().map(b -> {

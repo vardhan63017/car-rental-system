@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.UniqueConstraint;
 
 import java.math.BigDecimal;
@@ -54,12 +55,27 @@ public class Car {
     @Column(name = "transmission", nullable = false, length = 20)
     private String transmission;
 
+    @Column(name = "category", length = 40)
+    private String category;
+
+    @Column(name = "manufacturing_year")
+    private Integer manufacturingYear;
+
+    @Column(name = "mileage", length = 40)
+    private String mileage;
+
     /** true = the car is visible and can be booked. */
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Transient
+    private Double averageRating;
+
+    @Transient
+    private Long reviewCount;
 
     @PrePersist
     public void prePersist() {
@@ -170,5 +186,45 @@ public class Car {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public Integer getManufacturingYear() {
+        return manufacturingYear;
+    }
+
+    public void setManufacturingYear(Integer manufacturingYear) {
+        this.manufacturingYear = manufacturingYear;
+    }
+
+    public String getMileage() {
+        return mileage;
+    }
+
+    public void setMileage(String mileage) {
+        this.mileage = mileage;
+    }
+
+    public Double getAverageRating() {
+        return averageRating;
+    }
+
+    public void setAverageRating(Double averageRating) {
+        this.averageRating = averageRating;
+    }
+
+    public Long getReviewCount() {
+        return reviewCount;
+    }
+
+    public void setReviewCount(Long reviewCount) {
+        this.reviewCount = reviewCount;
     }
 }

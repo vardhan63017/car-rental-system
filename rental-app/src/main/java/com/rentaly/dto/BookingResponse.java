@@ -13,6 +13,7 @@ public class BookingResponse {
     private String carName;
     private String carBrand;
     private String carModel;
+    private String carImageUrl;
     private String userEmail;
     private LocalDateTime pickupDatetime;
     private LocalDateTime returnDatetime;
@@ -21,6 +22,10 @@ public class BookingResponse {
     private BigDecimal pricePerHourSnapshot;
     private BigDecimal totalPrice;
     private String bookingStatus;
+    private Long paymentId;
+    private String paymentStatus;
+    private String transactionId;
+    private String upiReferenceId;
     private LocalDateTime createdAt;
 
     public BookingResponse() {
@@ -136,5 +141,45 @@ public class BookingResponse {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getCarImageUrl() {
+        return carImageUrl;
+    }
+
+    public void setCarImageUrl(String carImageUrl) {
+        this.carImageUrl = carImageUrl;
+    }
+
+    public Long getPaymentId() {
+        return paymentId;
+    }
+
+    public void setPaymentId(Long paymentId) {
+        this.paymentId = paymentId;
+    }
+
+    public String getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public void setPaymentStatus(String paymentStatus) {
+        this.paymentStatus = paymentStatus;
+    }
+
+    public String getTransactionId() {
+        return transactionId;
+    }
+
+    public void setTransactionId(String transactionId) {
+        this.transactionId = transactionId;
+    }
+
+    public String getUpiReferenceId() {
+        return upiReferenceId;
+    }
+
+    public void setUpiReferenceId(String upiReferenceId) {
+        this.upiReferenceId = upiReferenceId;
     }
 }

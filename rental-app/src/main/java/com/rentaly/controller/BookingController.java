@@ -2,12 +2,18 @@ package com.rentaly.controller;
 
 import com.rentaly.dto.BookingDto;
 import com.rentaly.dto.BookingResponse;
+import com.rentaly.entity.Booking;
+import com.rentaly.entity.Payment;
 import com.rentaly.entity.User;
 import com.rentaly.exception.BusinessException;
 import com.rentaly.exception.ResourceNotFoundException;
+import com.rentaly.repository.PaymentRepository;
 import com.rentaly.service.BookingService;
+import com.rentaly.service.PaymentService;
 import com.rentaly.service.UserService;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,10 +35,17 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final UserService userService;
+    private final PaymentRepository paymentRepository;
+    private final PaymentService paymentService;
 
-    public BookingController(BookingService bookingService, UserService userService) {
+    public BookingController(BookingService bookingService,
+                             UserService userService,
+                             PaymentRepository paymentRepository,
+                             PaymentService paymentService) {
         this.bookingService = bookingService;
         this.userService = userService;
+        this.paymentRepository = paymentRepository;
+        this.paymentService = paymentService;
     }
 
     @PostMapping
@@ -40,7 +53,7 @@ public class BookingController {
                                     @AuthenticationPrincipal UserDetails userDetails) {
         User user = userService.findByEmail(userDetails.getUsername());
         try {
-            return ResponseEntity.ok(toResponse(bookingService.createBooking(user, dto)));
+            return ResponseEntity.ok(toResponse(bookingService.createBooking(user, dto), null));
         } catch (BusinessException | ResourceNotFoundException ex) {
             return ResponseEntity.badRequest().body(ex.getMessage());
         }
@@ -48,16 +61,23 @@ public class BookingController {
 
     @GetMapping
     public List<BookingResponse> myBookings(@AuthenticationPrincipal UserDetails userDetails) {
+        paymentService.expireOverdueSessions();
         User user = userService.findByEmail(userDetails.getUsername());
-        return bookingService.getBookingsForUser(user).stream()
-                .map(this::toResponse).collect(Collectors.toList());
+        List<Booking> bookings = bookingService.getBookingsForUser(user);
+        Map<Long, Payment> latestByBooking = latestPayments(bookings);
+        return bookings.stream()
+                .map(b -> toResponse(b, latestByBooking.get(b.getId())))
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<?> get(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
+        paymentService.expireOverdueSessions();
         User user = userService.findByEmail(userDetails.getUsername());
         try {
-            return ResponseEntity.ok(toResponse(bookingService.getBookingForUser(id, user)));
+            Booking b = bookingService.getBookingForUser(id, user);
+            Payment p = paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(b.getId()).orElse(null);
+            return ResponseEntity.ok(toResponse(b, p));
         } catch (BusinessException ex) {
             return ResponseEntity.badRequest().body(ex.getMessage());
         }
@@ -74,13 +94,26 @@ public class BookingController {
         }
     }
 
-    private BookingResponse toResponse(com.rentaly.entity.Booking b) {
+    private Map<Long, Payment> latestPayments(List<Booking> bookings) {
+        Map<Long, Payment> map = new HashMap<>();
+        if (bookings.isEmpty()) {
+            return map;
+        }
+        List<Long> ids = bookings.stream().map(Booking::getId).toList();
+        for (Payment p : paymentRepository.findByBookingIdInOrderByCreatedAtDesc(ids)) {
+            map.putIfAbsent(p.getBooking().getId(), p);
+        }
+        return map;
+    }
+
+    private BookingResponse toResponse(Booking b, Payment p) {
         BookingResponse r = new BookingResponse();
         r.setId(b.getId());
         r.setCarId(b.getCar().getId());
         r.setCarName(b.getCar().getCarName());
         r.setCarBrand(b.getCar().getBrand());
         r.setCarModel(b.getCar().getModel());
+        r.setCarImageUrl(b.getCar().getImageUrl());
         r.setUserEmail(b.getUser().getEmail());
         r.setPickupDatetime(b.getPickupDatetime());
         r.setReturnDatetime(b.getReturnDatetime());
@@ -89,6 +122,12 @@ public class BookingController {
         r.setPricePerHourSnapshot(b.getPricePerHourSnapshot());
         r.setTotalPrice(b.getTotalPrice());
         r.setBookingStatus(b.getBookingStatus().name());
+        if (p != null) {
+            r.setPaymentId(p.getId());
+            r.setPaymentStatus(p.getPaymentStatus().name());
+            r.setTransactionId(p.getTransactionId());
+            r.setUpiReferenceId(p.getUpiReferenceId());
+        }
         r.setCreatedAt(b.getCreatedAt());
         return r;
     }

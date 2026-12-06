@@ -3,9 +3,11 @@ package com.rentaly.controller;
 import com.rentaly.dto.CarDto;
 import com.rentaly.dto.BookingResponse;
 import com.rentaly.entity.BookingStatus;
+import com.rentaly.entity.Payment;
 import com.rentaly.entity.User;
 import com.rentaly.exception.BusinessException;
 import com.rentaly.exception.ResourceNotFoundException;
+import com.rentaly.repository.PaymentRepository;
 import com.rentaly.service.BookingService;
 import com.rentaly.service.CarService;
 import com.rentaly.service.UserService;
@@ -39,13 +41,16 @@ public class AdminController {
     private final CarService carService;
     private final BookingService bookingService;
     private final UserService userService;
+    private final PaymentRepository paymentRepository;
 
     public AdminController(CarService carService,
                            BookingService bookingService,
-                           UserService userService) {
+                           UserService userService,
+                           PaymentRepository paymentRepository) {
         this.carService = carService;
         this.bookingService = bookingService;
         this.userService = userService;
+        this.paymentRepository = paymentRepository;
     }
 
     // ------------------------- Dashboard -------------------------
@@ -148,6 +153,33 @@ public class AdminController {
         return userService.getAllCustomers();
     }
 
+    @GetMapping("/customers/{id}/driving-license")
+    public ResponseEntity<?> getDrivingLicense(@PathVariable Long id) {
+        try {
+            User user = userService.findById(id);
+            if (user.getDrivingLicensePath() == null) {
+                return ResponseEntity.badRequest().body("No driving license uploaded.");
+            }
+            return ResponseEntity.ok()
+                    .header("Content-Disposition", "inline; filename=\"" + user.getDrivingLicensePath() + "\"")
+                    .body(userService.loadDrivingLicense(user.getDrivingLicensePath()));
+        } catch (ResourceNotFoundException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body("Error loading driving license.");
+        }
+    }
+
+    @PostMapping("/customers/{id}/verify-driving-license")
+    public ResponseEntity<?> verifyDrivingLicense(@PathVariable Long id) {
+        try {
+            userService.verifyDrivingLicense(id);
+            return ResponseEntity.ok("Driving license verified.");
+        } catch (ResourceNotFoundException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        }
+    }
+
     @GetMapping("/customers/{id}/bookings")
     public List<BookingResponse> customerBookings(@PathVariable Long id) {
         User user = userService.findById(id);
@@ -167,6 +199,7 @@ public class AdminController {
         r.setCarName(b.getCar().getCarName());
         r.setCarBrand(b.getCar().getBrand());
         r.setCarModel(b.getCar().getModel());
+        r.setCarImageUrl(b.getCar().getImageUrl());
         r.setUserEmail(b.getUser().getEmail());
         r.setPickupDatetime(b.getPickupDatetime());
         r.setReturnDatetime(b.getReturnDatetime());
@@ -175,6 +208,14 @@ public class AdminController {
         r.setPricePerHourSnapshot(b.getPricePerHourSnapshot());
         r.setTotalPrice(b.getTotalPrice());
         r.setBookingStatus(b.getBookingStatus().name());
+        Payment payment = paymentRepository.findTopByBookingIdOrderByCreatedAtDesc(b.getId())
+                .orElse(null);
+        if (payment != null) {
+            r.setPaymentId(payment.getId());
+            r.setPaymentStatus(payment.getPaymentStatus().name());
+            r.setTransactionId(payment.getTransactionId());
+            r.setUpiReferenceId(payment.getUpiReferenceId());
+        }
         r.setCreatedAt(b.getCreatedAt());
         return r;
     }

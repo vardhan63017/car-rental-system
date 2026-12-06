@@ -1,3 +1,5 @@
+export const FALLBACK_CAR_IMAGE = '/images/cars/fallback-car.svg'
+
 export function inr(value: number | null | undefined): string {
   if (value === null || value === undefined) return '₹0'
   return new Intl.NumberFormat('en-IN', {
@@ -41,5 +43,22 @@ export function statusClasses(status: string): string {
       return 'bg-red-100 text-red-700'
     default:
       return 'bg-slate-100 text-slate-700'
+  }
+}
+
+export function paymentStatusClasses(status?: string | null): string {
+  switch (status) {
+    case 'SUCCESS':
+      return 'bg-emerald-100 text-emerald-800'
+    case 'PENDING':
+      return 'bg-amber-100 text-amber-800'
+    case 'EXPIRED':
+      return 'bg-orange-100 text-orange-800'
+    case 'FAILED':
+      return 'bg-red-100 text-red-700'
+    case 'CANCELLED':
+      return 'bg-slate-200 text-slate-700'
+    default:
+      return 'bg-slate-100 text-slate-600'
   }
 }
