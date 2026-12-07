@@ -39,12 +39,6 @@ services:
       TZ: Asia/Kolkata
       RENTALY_ADMIN_EMAIL: ${RENTALY_ADMIN_EMAIL:-admin@rentaly.com}
       RENTALY_ADMIN_PASSWORD: ${RENTALY_ADMIN_PASSWORD:-Admin@123}
-      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-}
-      RENTALY_MAIL_ENABLED: ${RENTALY_MAIL_ENABLED:-true}
     depends_on:
       db:
         condition: service_healthy

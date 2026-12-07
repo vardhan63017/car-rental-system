@@ -13,9 +13,7 @@ interface AuthContextValue {
   user: UserProfile | null
   loading: boolean
   login: (email: string, password: string) => Promise<UserProfile>
-  register: (data: Record<string, string>, file?: File) => Promise<AuthResponse>
-  verifyOtp: (email: string, otp: string) => Promise<AuthResponse>
-  resendOtp: (email: string) => Promise<AuthResponse>
+  register: (data: Record<string, string>, file?: File) => Promise<void>
   logout: () => Promise<void>
   refresh: () => Promise<void>
 }
@@ -54,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u
   }
 
-  const register = async (data: Record<string, string>, file?: File): Promise<AuthResponse> => {
+  const register = async (data: Record<string, string>, file?: File) => {
     if (file) {
       const formData = new FormData()
       formData.append('fullName', data.fullName)
@@ -63,16 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       formData.append('password', data.password)
       formData.append('confirmPassword', data.confirmPassword)
       formData.append('drivingLicense', file)
-      return apiPostMultipart<AuthResponse>('/api/auth/register', formData)
+      await apiPostMultipart<AuthResponse>('/api/auth/register', formData)
+    } else {
+      await apiPostJson<AuthResponse>('/api/auth/register', data)
     }
-    return apiPostJson<AuthResponse>('/api/auth/register', data)
   }
-
-  const verifyOtp = (email: string, otp: string) =>
-    apiPostJson<AuthResponse>('/api/auth/verify-otp', { email, otp })
-
-  const resendOtp = (email: string) =>
-    apiPostJson<AuthResponse>('/api/auth/resend-otp', { email })
 
   const logout = async () => {
     try {
@@ -84,9 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider
-      value={{ user, loading, login, register, verifyOtp, resendOtp, logout, refresh }}
-    >
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   )
