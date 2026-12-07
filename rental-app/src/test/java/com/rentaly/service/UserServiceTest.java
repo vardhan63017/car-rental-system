@@ -5,6 +5,7 @@ import com.rentaly.auth.entity.Role;
 import com.rentaly.auth.entity.User;
 import com.rentaly.auth.repository.PendingRegistrationRepository;
 import com.rentaly.auth.repository.UserRepository;
+import com.rentaly.auth.service.EmailDomainValidator;
 import com.rentaly.auth.service.EmailVerificationService;
 import com.rentaly.auth.service.UserService;
 import com.rentaly.shared.exception.BusinessException;
@@ -36,6 +37,9 @@ class UserServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
+    private EmailDomainValidator emailDomainValidator;
+
+    @Mock
     private EmailService emailService;
 
     @Mock
@@ -49,6 +53,7 @@ class UserServiceTest {
                 userRepository,
                 pendingRegistrationRepository,
                 passwordEncoder,
+                emailDomainValidator,
                 emailService,
                 emailVerificationService,
                 "uploads/users",

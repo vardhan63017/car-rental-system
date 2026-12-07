@@ -160,7 +160,7 @@ export default function VerifyOtp() {
                 autoComplete="one-time-code"
               />
               <p className="mt-1.5 text-xs text-slate-500">
-                The code expires in 10 minutes. Check your spam folder if you cannot find it.
+                The code expires in 5 minutes. Check your spam folder if you cannot find it.
               </p>
             </div>
 

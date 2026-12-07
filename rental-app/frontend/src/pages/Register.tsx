@@ -49,6 +49,7 @@ export default function Register() {
       emailInput.reportValidity()
       return
     }
+
     setError('')
     setVerificationMessage('')
     setOtpSent(false)
@@ -73,6 +74,7 @@ export default function Register() {
       setError('Enter the 6-digit verification code.')
       return
     }
+
     setError('')
     setVerificationMessage('')
     setVerifyingOtp(true)
@@ -189,7 +191,7 @@ export default function Register() {
             <div>
               <label className="label" htmlFor="email">Email</label>
               <div className="flex gap-2">
-                <input id="email" type="email" required value={form.email} onChange={update('email')} className="input min-w-0 flex-1" placeholder="you@example.com" autoComplete="email" />
+                <input id="email" type="email" required value={form.email} onChange={update('email')} disabled={sendingOtp || verifyingOtp} className="input min-w-0 flex-1" placeholder="you@example.com" autoComplete="email" />
                 <button
                   type="button"
                   onClick={sendOtp}
@@ -197,7 +199,7 @@ export default function Register() {
                   className="btn-secondary shrink-0"
                 >
                   {sendingOtp && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {emailVerified ? 'Verified' : otpSent ? 'Resend code' : 'Verify'}
+                  {emailVerified ? 'Verified' : otpSent ? 'Resend code' : 'Verify Email'}
                 </button>
               </div>
               {otpSent && !emailVerified && (

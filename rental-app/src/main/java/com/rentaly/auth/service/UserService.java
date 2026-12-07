@@ -37,6 +37,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PendingRegistrationRepository pendingRegistrationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailDomainValidator emailDomainValidator;
     private final EmailService emailService;
     private final EmailVerificationService emailVerificationService;
     private final Path uploadDir;
@@ -48,6 +49,7 @@ public class UserService {
             UserRepository userRepository,
             PendingRegistrationRepository pendingRegistrationRepository,
             PasswordEncoder passwordEncoder,
+            EmailDomainValidator emailDomainValidator,
             EmailService emailService,
             EmailVerificationService emailVerificationService,
             @Value("${rentaly.upload.dir:uploads/users}") String uploadDir,
@@ -58,6 +60,7 @@ public class UserService {
         this.userRepository = userRepository;
         this.pendingRegistrationRepository = pendingRegistrationRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailDomainValidator = emailDomainValidator;
         this.emailService = emailService;
         this.emailVerificationService = emailVerificationService;
         // Be defensive: unit tests (and some deployments) may pass null, and
@@ -79,7 +82,16 @@ public class UserService {
         String email = normalizeEmail(dto.getEmail());
 
         if (userRepository.existsByEmail(email)) {
-            throw new BusinessException("An account with this email already exists.");
+            throw new BusinessException("Account already exists. Please login.");
+        }
+
+        int atIndex = email.lastIndexOf('@');
+        if (atIndex <= 0 || atIndex == email.length() - 1) {
+            throw new BusinessException("Please enter a valid email address.");
+        }
+        if (emailDomainValidator.validate(email.substring(atIndex + 1))
+                == EmailDomainValidator.Result.DOMAIN_NOT_FOUND) {
+            throw new BusinessException("Email address does not exist.");
         }
 
         LocalDateTime now = LocalDateTime.now();
