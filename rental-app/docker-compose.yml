@@ -36,6 +36,10 @@ services:
       DB_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE:-rentaly_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       DB_USERNAME: ${MYSQL_USER:-rentaly}
       DB_PASSWORD: ${MYSQL_PASSWORD:-rentaly123}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       TZ: Asia/Kolkata
       RENTALY_ADMIN_EMAIL: ${RENTALY_ADMIN_EMAIL:-admin@rentaly.com}
       RENTALY_ADMIN_PASSWORD: ${RENTALY_ADMIN_PASSWORD:-Admin@123}
