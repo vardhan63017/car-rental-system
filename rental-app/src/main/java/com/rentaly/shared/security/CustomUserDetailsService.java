@@ -30,6 +30,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .withUsername(user.getEmail())
                 .password(user.getPassword())
                 .authorities(user.getRole().authority())
+                .disabled(!user.isEmailVerified())
                 .build();
     }
 

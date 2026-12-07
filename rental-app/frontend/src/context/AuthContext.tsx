@@ -48,10 +48,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh])
 
   const login = async (email: string, password: string): Promise<UserProfile> => {
-    const res = await apiPostForm<AuthResponse>('/api/auth/login', { email, password })
-    const u = res.user ?? (await apiGet<UserProfile>('/api/auth/user'))
-    setUser(u)
-    return u
+    await apiPostForm<AuthResponse>('/api/auth/login', { email, password })
+    const authenticatedUser = await apiGet<UserProfile>('/api/auth/user')
+    setUser(authenticatedUser)
+    return authenticatedUser
   }
 
   const register = async (data: Record<string, string>, file?: File): Promise<AuthResponse> => {

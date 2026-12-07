@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Car, Loader2, AlertCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { apiPostJson } from '../api/client'
 
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+\-=]).{8,100}$/
 const PHONE_RULE = /^[0-9+\- ]{7,20}$/
@@ -24,9 +25,70 @@ export default function Register() {
   const [dlPreview, setDlPreview] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [emailVerified, setEmailVerified] = useState(false)
+  const [sendingOtp, setSendingOtp] = useState(false)
+  const [verifyingOtp, setVerifyingOtp] = useState(false)
+  const [verificationMessage, setVerificationMessage] = useState('')
 
-  const update = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const update = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((f) => ({ ...f, [key]: e.target.value }))
+    if (key === 'email') {
+      setEmailVerified(false)
+      setOtpSent(false)
+      setOtp('')
+      setVerificationMessage('')
+      setError('')
+    }
+  }
+
+  const sendOtp = async () => {
+    const emailInput = document.getElementById('email') as HTMLInputElement
+    if (!emailInput.checkValidity()) {
+      emailInput.reportValidity()
+      return
+    }
+    setError('')
+    setVerificationMessage('')
+    setOtpSent(false)
+    setOtp('')
+    setEmailVerified(false)
+    setSendingOtp(true)
+    try {
+      const response = await apiPostJson<{ message: string }>('/api/auth/email-verification/send', {
+        email: form.email.trim(),
+      })
+      setOtpSent(true)
+      setVerificationMessage(response.message)
+    } catch (err) {
+      setError((err as Error).message || 'Could not send the verification code.')
+    } finally {
+      setSendingOtp(false)
+    }
+  }
+
+  const verifyOtp = async () => {
+    if (!/^\d{6}$/.test(otp)) {
+      setError('Enter the 6-digit verification code.')
+      return
+    }
+    setError('')
+    setVerificationMessage('')
+    setVerifyingOtp(true)
+    try {
+      const response = await apiPostJson<{ message: string }>('/api/auth/email-verification/verify', {
+        email: form.email.trim(),
+        code: otp,
+      })
+      setEmailVerified(true)
+      setVerificationMessage(response.message)
+    } catch (err) {
+      setError((err as Error).message || 'Email verification failed.')
+    } finally {
+      setVerifyingOtp(false)
+    }
+  }
 
   const handleDlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -64,6 +126,10 @@ export default function Register() {
       setError('Passwords do not match.')
       return
     }
+    if (!emailVerified) {
+      setError('Verify your email before creating an account.')
+      return
+    }
     if (!PHONE_RULE.test(form.phone)) {
       setError('Phone number must contain 7 to 20 digits.')
       return
@@ -75,12 +141,9 @@ export default function Register() {
 
     setSubmitting(true)
     try {
-      const res = await register(form, dlFile)
-      toast(res.message || 'Verification code sent to your email.', 'success')
-      navigate('/verify-otp', {
-        state: { email: form.email.trim().toLowerCase() },
-        replace: true,
-      })
+      const response = await register(form, dlFile)
+      toast(response.message || 'Registration successful. Please log in.', 'success')
+      navigate('/login', { state: { registered: true }, replace: true })
     } catch (err) {
       setError((err as Error).message || 'Registration failed.')
     } finally {
@@ -125,7 +188,52 @@ export default function Register() {
             </div>
             <div>
               <label className="label" htmlFor="email">Email</label>
-              <input id="email" type="email" required value={form.email} onChange={update('email')} className="input" placeholder="you@example.com" autoComplete="email" />
+              <div className="flex gap-2">
+                <input id="email" type="email" required value={form.email} onChange={update('email')} className="input min-w-0 flex-1" placeholder="you@example.com" autoComplete="email" />
+                <button
+                  type="button"
+                  onClick={sendOtp}
+                  disabled={sendingOtp || emailVerified}
+                  className="btn-secondary shrink-0"
+                >
+                  {sendingOtp && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {emailVerified ? 'Verified' : otpSent ? 'Resend code' : 'Verify'}
+                </button>
+              </div>
+              {otpSent && !emailVerified && (
+                <div className="mt-3 flex gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                    className="input min-w-0 flex-1"
+                    placeholder="6-digit code"
+                    aria-label="Email verification code"
+                  />
+                  <button
+                    type="button"
+                    onClick={verifyOtp}
+                    disabled={verifyingOtp}
+                    className="btn-secondary shrink-0"
+                  >
+                    {verifyingOtp && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Confirm
+                  </button>
+                </div>
+              )}
+              {verificationMessage && (
+                <p className={`mt-2 text-xs ${emailVerified ? 'text-green-700' : 'text-slate-500'}`}>
+                  {verificationMessage}
+                </p>
+              )}
+              {!emailVerified && (
+                <p className="mt-2 text-xs text-slate-500">
+                  A valid email domain does not confirm that this inbox exists. Registration is blocked until you enter the code.
+                </p>
+              )}
             </div>
             <div>
               <label className="label" htmlFor="phone">Phone</label>
@@ -182,7 +290,12 @@ export default function Register() {
             </p>
 
             {error && (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p>
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-200">
+                {error}
+                {error === 'Account already exists. Please login.' && (
+                  <> <Link to="/login" className="font-semibold underline">Login</Link></>
+                )}
+              </p>
             )}
 
             <button type="submit" disabled={submitting} className="btn-primary w-full">
@@ -193,6 +306,10 @@ export default function Register() {
 
           <p className="mt-6 text-center text-sm text-slate-600">
             Your driving license will be reviewed for verification. By registering, you agree to our terms.
+          </p>
+          <p className="mt-3 text-center text-sm text-slate-600">
+            Already have an account?{' '}
+            <Link to="/login" className="font-semibold text-brand-700 hover:underline">Sign in</Link>
           </p>
         </div>
       </div>

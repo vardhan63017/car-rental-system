@@ -90,7 +90,7 @@ pipeline {
         stage('Package') {
             steps {
                 dir('rental-app') {
-                    sh './mvnw -B -DskipTests package'
+                    sh './mvnw -B -Dmaven.test.skip=true package'
                     archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
                 }
             }

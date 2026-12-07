@@ -19,6 +19,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -60,8 +61,10 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         String[] publicUrls = {
             "/api/auth/register",
+            "/api/auth/register/pending",
             "/api/auth/verify-otp",
             "/api/auth/resend-otp",
+            "/api/auth/email-verification/**",
             "/api/chatbot/**",
             "/api/csrf-token", "/csrf-token",
             "/error"
@@ -155,7 +158,10 @@ public class SecurityConfig {
         return (request, response, exception) -> {
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            objectMapper.writeValue(response.getWriter(), new AuthResponse("Invalid email or password.", null));
+            String message = exception instanceof DisabledException
+                    ? "Email verification is required before you can sign in."
+                    : "Invalid email or password.";
+            objectMapper.writeValue(response.getWriter(), new AuthResponse(message, null));
         };
     }
 

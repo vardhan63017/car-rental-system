@@ -94,6 +94,7 @@ public class DataInitializer implements CommandLineRunner {
         User admin = new User();
         admin.setFullName(adminName);
         admin.setEmail(email);
+        admin.setEmailVerified(true);
         admin.setPhone("0000000000");
         admin.setPassword(passwordEncoder.encode(adminPassword));
         admin.setRole(Role.ADMIN);

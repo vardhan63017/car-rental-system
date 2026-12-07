@@ -1,13 +1,14 @@
 package com.rentaly.service;
 
-import com.rentaly.dto.BookingDto;
-import com.rentaly.entity.Booking;
-import com.rentaly.entity.BookingStatus;
-import com.rentaly.entity.Car;
-import com.rentaly.entity.User;
-import com.rentaly.exception.BusinessException;
-import com.rentaly.repository.BookingRepository;
-import com.rentaly.repository.CarRepository;
+import com.rentaly.auth.entity.User;
+import com.rentaly.bookings.dto.BookingDto;
+import com.rentaly.bookings.entity.Booking;
+import com.rentaly.bookings.entity.BookingStatus;
+import com.rentaly.bookings.repository.BookingRepository;
+import com.rentaly.bookings.service.BookingService;
+import com.rentaly.cars.entity.Car;
+import com.rentaly.cars.repository.CarRepository;
+import com.rentaly.shared.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

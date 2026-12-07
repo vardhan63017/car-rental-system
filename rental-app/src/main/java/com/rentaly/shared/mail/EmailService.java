@@ -37,14 +37,11 @@ public class EmailService {
         this.username = username;
     }
 
-    /**
-     * Sends the 6-digit OTP to the customer. When mail is disabled (for local
-     * development or tests) the code is logged instead so the flow still works.
-     */
+    /** Sends the 6-digit OTP to the customer through the configured SMTP server. */
     public void sendOtpEmail(String to, String fullName, String otp, int expiryMinutes) {
         if (!enabled) {
-            log.warn("Mail is disabled. OTP for {} is {} (valid for {} minutes).", to, otp, expiryMinutes);
-            return;
+            throw new BusinessException(
+                    "Email delivery is disabled. Configure Gmail SMTP to send verification codes.");
         }
 
         String fromAddress = (from == null || from.isBlank()) ? username : from;
@@ -61,9 +58,10 @@ public class EmailService {
             helper.setSubject("Your Rentaly verification code");
             helper.setText(buildOtpEmail(fullName, otp, expiryMinutes), true);
             mailSender.send(message);
-            log.info("Sent registration OTP email to {}", to);
+            log.info("Sent registration OTP email.");
         } catch (MessagingException | MailException ex) {
-            log.error("Failed to send registration OTP email to {}", to, ex);
+            log.error("Failed to send registration OTP email; exceptionType={}",
+                    ex.getClass().getSimpleName());
             throw new BusinessException(
                     "We could not send the verification email. Please check the mail settings and try again.");
         }

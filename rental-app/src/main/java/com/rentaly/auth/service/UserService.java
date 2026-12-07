@@ -38,6 +38,7 @@ public class UserService {
     private final PendingRegistrationRepository pendingRegistrationRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final EmailVerificationService emailVerificationService;
     private final Path uploadDir;
     private final int otpExpiryMinutes;
     private final int maxOtpAttempts;
@@ -48,8 +49,9 @@ public class UserService {
             PendingRegistrationRepository pendingRegistrationRepository,
             PasswordEncoder passwordEncoder,
             EmailService emailService,
+            EmailVerificationService emailVerificationService,
             @Value("${rentaly.upload.dir:uploads/users}") String uploadDir,
-            @Value("${rentaly.otp.expiry-minutes:10}") int otpExpiryMinutes,
+            @Value("${rentaly.otp.expiry-minutes:5}") int otpExpiryMinutes,
             @Value("${rentaly.otp.max-attempts:5}") int maxOtpAttempts,
             @Value("${rentaly.otp.resend-cooldown-seconds:60}") int resendCooldownSeconds
     ) {
@@ -57,6 +59,7 @@ public class UserService {
         this.pendingRegistrationRepository = pendingRegistrationRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.emailVerificationService = emailVerificationService;
         // Be defensive: unit tests (and some deployments) may pass null, and
         // Path.of(null) would otherwise throw during bean/instance creation.
         String resolved = (uploadDir == null || uploadDir.isBlank()) ? "uploads/users" : uploadDir;
@@ -174,6 +177,7 @@ public class UserService {
         user.setPhone(pending.getPhone());
         user.setPassword(pending.getPasswordHash());
         user.setRole(Role.USER);
+        user.setEmailVerified(true);
         user.setDrivingLicensePath(pending.getDrivingLicensePath());
         user.setDrivingLicenseVerified(false);
 
@@ -221,21 +225,20 @@ public class UserService {
         }
     }
 
-    /**
-     * Direct registration helper (no email OTP). Kept for internal callers and
-     * tests; the public registration flow uses initiate/verify above.
-     */
+    /** Completes registration after the email-verification challenge succeeds. */
     public User register(RegistrationDto dto, MultipartFile drivingLicense) throws IOException {
         validateRegistration(dto);
         String email = normalizeEmail(dto.getEmail());
 
         if (userRepository.existsByEmail(email)) {
-            throw new BusinessException("An account with this email already exists.");
+            throw new BusinessException("Account already exists. Please login.");
         }
+        emailVerificationService.consumeVerifiedEmail(email);
 
         User user = new User();
         user.setFullName(dto.getFullName() == null ? "" : dto.getFullName().trim());
         user.setEmail(email);
+        user.setEmailVerified(true);
         user.setPhone(dto.getPhone() == null ? null : dto.getPhone().trim());
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setRole(Role.USER);
