@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Car, Loader2, AlertCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 
 const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+\-=]).{8,100}$/
 const PHONE_RULE = /^[0-9+\- ]{7,20}$/
@@ -9,6 +10,7 @@ const DL_RULE = /\.(pdf|jpg|jpeg|png)$/i
 
 export default function Register() {
   const { register } = useAuth()
+  const { toast } = useToast()
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
@@ -73,8 +75,12 @@ export default function Register() {
 
     setSubmitting(true)
     try {
-      await register(form, dlFile)
-      navigate('/login', { state: { registered: true }, replace: true })
+      const res = await register(form, dlFile)
+      toast(res.message || 'Verification code sent to your email.', 'success')
+      navigate('/verify-otp', {
+        state: { email: form.email.trim().toLowerCase() },
+        replace: true,
+      })
     } catch (err) {
       setError((err as Error).message || 'Registration failed.')
     } finally {

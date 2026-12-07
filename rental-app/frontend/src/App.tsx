@@ -8,6 +8,7 @@ import BrowseCars from './pages/BrowseCars'
 import CarDetails from './pages/CarDetails'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import VerifyOtp from './pages/VerifyOtp'
 import CustomerDashboard from './pages/CustomerDashboard'
 import CustomerBookings from './pages/CustomerBookings'
 import Profile from './pages/Profile'
@@ -31,6 +32,7 @@ export default function App() {
 
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/verify-otp" element={<VerifyOtp />} />
 
       <Route element={<ProtectedRoute role="USER" />}>
         <Route element={<DashboardLayout role="USER" />}>

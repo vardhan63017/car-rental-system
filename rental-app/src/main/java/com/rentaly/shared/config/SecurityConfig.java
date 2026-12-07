@@ -60,6 +60,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         String[] publicUrls = {
             "/api/auth/register",
+            "/api/auth/verify-otp",
+            "/api/auth/resend-otp",
             "/api/chatbot/**",
             "/api/csrf-token", "/csrf-token",
             "/error"
