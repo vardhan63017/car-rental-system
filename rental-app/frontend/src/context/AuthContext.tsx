@@ -13,7 +13,9 @@ interface AuthContextValue {
   user: UserProfile | null
   loading: boolean
   login: (email: string, password: string) => Promise<UserProfile>
-  register: (data: Record<string, string>, file?: File) => Promise<void>
+  register: (data: Record<string, string>, file?: File) => Promise<AuthResponse>
+  verifyOtp: (email: string, otp: string) => Promise<AuthResponse>
+  resendOtp: (email: string) => Promise<AuthResponse>
   logout: () => Promise<void>
   refresh: () => Promise<void>
 }
@@ -46,13 +48,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh])
 
   const login = async (email: string, password: string): Promise<UserProfile> => {
-    const res = await apiPostForm<AuthResponse>('/api/auth/login', { email, password })
-    const u = res.user ?? (await apiGet<UserProfile>('/api/auth/user'))
-    setUser(u)
-    return u
+    await apiPostForm<AuthResponse>('/api/auth/login', { email, password })
+    const authenticatedUser = await apiGet<UserProfile>('/api/auth/user')
+    setUser(authenticatedUser)
+    return authenticatedUser
   }
 
-  const register = async (data: Record<string, string>, file?: File) => {
+  const register = async (data: Record<string, string>, file?: File): Promise<AuthResponse> => {
     if (file) {
       const formData = new FormData()
       formData.append('fullName', data.fullName)
@@ -61,11 +63,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       formData.append('password', data.password)
       formData.append('confirmPassword', data.confirmPassword)
       formData.append('drivingLicense', file)
-      await apiPostMultipart<AuthResponse>('/api/auth/register', formData)
-    } else {
-      await apiPostJson<AuthResponse>('/api/auth/register', data)
+      return apiPostMultipart<AuthResponse>('/api/auth/register', formData)
     }
+    return apiPostJson<AuthResponse>('/api/auth/register', data)
   }
+
+  const verifyOtp = (email: string, otp: string) =>
+    apiPostJson<AuthResponse>('/api/auth/verify-otp', { email, otp })
+
+  const resendOtp = (email: string) =>
+    apiPostJson<AuthResponse>('/api/auth/resend-otp', { email })
 
   const logout = async () => {
     try {
@@ -77,7 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refresh }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, verifyOtp, resendOtp, logout, refresh }}
+    >
       {children}
     </AuthContext.Provider>
   )

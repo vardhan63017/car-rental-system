@@ -28,7 +28,7 @@ COPY src ./src
 COPY --from=frontend /app/src/main/resources/static ./src/main/resources/static
 
 # Build the jar (tests are run separately with `mvn test`).
-RUN mvn -q -B clean package -DskipTests
+RUN mvn -q -B clean package -Dmaven.test.skip=true
 
 # ---- Stage 3: small JRE image that only contains the jar ----
 FROM eclipse-temurin:17-jre
