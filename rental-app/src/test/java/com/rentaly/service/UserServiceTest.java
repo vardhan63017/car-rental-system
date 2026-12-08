@@ -1,13 +1,18 @@
 package com.rentaly.service;
 
-import com.rentaly.dto.RegistrationDto;
-import com.rentaly.entity.Role;
-import com.rentaly.entity.User;
-import com.rentaly.exception.BusinessException;
-import com.rentaly.repository.UserRepository;
+import com.rentaly.auth.dto.RegistrationDto;
+import com.rentaly.auth.entity.Role;
+import com.rentaly.auth.entity.User;
+import com.rentaly.auth.repository.PendingRegistrationRepository;
+import com.rentaly.auth.repository.UserRepository;
+import com.rentaly.auth.service.EmailDomainValidator;
+import com.rentaly.auth.service.EmailVerificationService;
+import com.rentaly.auth.service.UserService;
+import com.rentaly.shared.exception.BusinessException;
+import com.rentaly.shared.mail.EmailService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,10 +31,37 @@ class UserServiceTest {
     private UserRepository userRepository;
 
     @Mock
+    private PendingRegistrationRepository pendingRegistrationRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
-    @InjectMocks
+    @Mock
+    private EmailDomainValidator emailDomainValidator;
+
+    @Mock
+    private EmailService emailService;
+
+    @Mock
+    private EmailVerificationService emailVerificationService;
+
     private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        userService = new UserService(
+                userRepository,
+                pendingRegistrationRepository,
+                passwordEncoder,
+                emailDomainValidator,
+                emailService,
+                emailVerificationService,
+                "uploads/users",
+                5,
+                5,
+                60
+        );
+    }
 
     private RegistrationDto registration(String email) {
         RegistrationDto dto = new RegistrationDto();
